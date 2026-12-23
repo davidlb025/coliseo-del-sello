@@ -1,0 +1,71 @@
+/* Personaje, Atuendo y Báculo: solo la distribución. Colores, letra y sellos vienen de tema.css. */
+.equipo { display: flex; flex-direction: column; gap: .6rem; min-height: 0; font-size: max(14px, .9rem); }
+.equipo .mini { display: block; max-width: 100%; height: auto; aspect-ratio: 1; }
+.equipo .pieza { display: flex; flex-direction: column; align-items: center; gap: .15rem; min-width: 0; padding: .35rem; text-align: center; font-size: 14px; line-height: 1.2; }
+.equipo .pieza[aria-pressed=true] { outline: 3px solid var(--sello); outline-offset: -3px; }
+.equipo .nuevo { font-size: 14px; }
+
+.equipo .bustos { display: grid; grid-template-columns: repeat(2, minmax(0, 1fr)); gap: .6rem; }
+.equipo .busto .mini { width: min(180px, 20vh); }
+.equipo .ficha-personaje { font-size: 16px; min-height: 2.6em; margin: 0; }
+
+.equipo .piezas { display: grid; grid-template-columns: repeat(auto-fill, minmax(100px, 1fr)); gap: .4rem; }
+.equipo .piezas .mini { width: min(64px, 8vh); }
+.equipo.armero .piezas { grid-template-columns: repeat(auto-fit, minmax(84px, 1fr)); }
+.equipo .fila { display: flex; flex-wrap: wrap; align-items: center; gap: .4rem; }
+.equipo .fila .ver-cifras { margin-left: auto; padding: .2rem .7rem; font-size: 14px; }
+.equipo .ver-cifras[aria-pressed=true] { outline: 3px solid var(--sello); outline-offset: -3px; }
+
+.equipo .detalle { display: flex; flex-direction: column; gap: .3rem; font-size: 16px; text-align: left; }
+.equipo .detalle header { display: flex; flex-wrap: wrap; align-items: baseline; gap: .2rem .8rem; }
+.equipo .detalle p, .equipo .detalle h4 { margin: 0; }
+.equipo .mejor { color: var(--mejor); }
+.equipo .peor { color: var(--peor); }
+.equipo .cambios { list-style: none; margin: 0; padding: 0; display: grid; gap: .1rem; font-size: 14px; }
+.equipo .cambios li { display: flex; gap: .5rem; }
+.equipo .cambios b { flex: none; min-width: 5.5em; }
+.equipo .cambios i, .equipo .totales i { font-style: normal; }
+
+.equipo .sello-conjunto { flex: none; width: 64px; height: 64px; }
+.equipo .sello-conjunto svg { display: block; width: 100%; height: 100%; overflow: visible; }
+.equipo .sello-conjunto .trozo { fill: var(--panel-hondo); stroke: var(--piedra-clara); stroke-width: 3; }
+.equipo .sello-conjunto .trozo.lleno { fill: var(--elemento); stroke: var(--tinta); }
+.equipo .sello-conjunto .borde { fill: none; stroke: var(--piedra-clara); stroke-width: 5; }
+
+.equipo .pieza { position: relative; }
+.equipo .pieza > .sello { position: absolute; top: 2px; left: 2px; }
+
+.equipo .grafico { display: block; width: 100%; max-width: none; }
+.equipo .grafico .arana { display: block; width: 100%; height: min(300px, 42vh); max-height: none; margin: 0 auto; }
+.equipo .arana text { fill: var(--crema); font-size: 15px; }
+.equipo .arana text.mejor { fill: var(--mejor); }
+.equipo .arana text.peor { fill: var(--peor); }
+.equipo .arana .anillo { stroke: color-mix(in srgb, var(--crema) 25%, transparent); }
+.equipo .arana .base { stroke: color-mix(in srgb, var(--crema) 60%, transparent); }
+.equipo .arana .valores { fill: color-mix(in srgb, var(--crema) 14%, transparent); stroke: var(--crema); }
+.equipo .arana .mirado { fill: color-mix(in srgb, var(--sello) 28%, transparent); stroke: var(--sello); stroke-width: 2.5; }
+
+.equipo .cifras { font-size: 14px; }
+.equipo .cifras table { width: 100%; }
+.equipo .cifras td.elegido { font-weight: 700; text-decoration: underline; }
+
+/* Báculo: el gráfico a la izquierda y, al lado, lo que cambia, para que quepa sin desplazar. */
+.equipo.armero .detalle { display: grid; grid-template-columns: minmax(0, 2.2fr) minmax(0, 1fr); align-content: start; align-items: center; column-gap: .8rem; }
+.equipo.armero .detalle > header { grid-column: 1 / -1; }
+.equipo.armero .detalle > .grafico { grid-column: 1; grid-row: 2 / span 2; }
+.equipo.armero .detalle > :is(p, ul) { grid-column: 2; }
+
+/* Pantallas bajas (1024×640): la comparación manda y las miniaturas se encogen. */
+@media (max-height: 680px) {
+  .equipo { gap: .4rem; }
+  .equipo .piezas { grid-template-columns: repeat(auto-fill, minmax(120px, 1fr)); gap: .3rem; }
+  .equipo.atuendo .piezas .pieza { flex-direction: row; gap: .3rem; padding: .2rem .3rem; text-align: left; }
+  .equipo.atuendo .piezas .mini { width: 34px; flex: none; }
+  .equipo.atuendo .pieza > .sello { top: -3px; left: -3px; zoom: .7; }
+  .equipo.armero .piezas { grid-template-columns: repeat(auto-fit, minmax(84px, 1fr)); }
+  .equipo.armero .piezas .mini { width: 40px; }
+  .equipo .busto .mini { width: min(180px, 17vh); }
+  .equipo .sello-conjunto { width: 48px; height: 48px; }
+  .equipo .detalle { font-size: 14px; }
+  .equipo .grafico .arana { height: 240px; }
+}

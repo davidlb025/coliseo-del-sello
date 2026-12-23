@@ -1,0 +1,125 @@
+/* Atuendo: el mago a la izquierda con sus tres huecos, y a la derecha el guardarropa por elementos. */
+.preparar > .cuerpo:has(.equipo.atuendo) > .hueco-escena { display: none; }
+.preparar[data-diseno] > .cuerpo > main:has(> .equipo.atuendo) { flex: 1; margin: 0; padding: .4rem .6rem; border: 0; border-image: none; }
+
+.equipo.atuendo { flex: 1; flex-direction: row; align-items: stretch; gap: .5rem; }
+.equipo .vestidor { position: relative; flex: 0 0 calc(100% * var(--mago-columna)); min-width: 0; }
+.equipo .lienzo-mago { position: absolute; inset: 0 0 0 var(--mago-franja); cursor: grab; }
+.equipo .ranura { position: absolute; left: 0; width: 128px; display: grid; grid-template-columns: 1fr; justify-items: center; gap: .1rem; padding: .35rem; font-size: 14px; line-height: 1.2; }
+.equipo .ranura.sombrero { top: 3%; }
+.equipo .ranura.ropaje { top: 37%; }
+.equipo .ranura.botas { top: 71%; }
+.equipo .ranura .mini { width: min(56px, 8vh); }
+.equipo .ranura span { display: flex; flex-direction: column; }
+.equipo .ranura > .sello, .equipo .carta > .sello { position: absolute; top: 3px; left: 3px; }
+.equipo .ranura[aria-pressed=true] { outline: 3px solid var(--sello); outline-offset: -3px; }
+
+.equipo.atuendo .guardarropa { position: relative; flex: 1; min-width: 0; display: flex; flex-direction: column; gap: .35rem; border-width: 14px; border-image-width: 18px; overflow: auto; scrollbar-gutter: stable; }
+/* Nada se encoge: si algo no cabe, que se note en vez de aplastar una fila. */
+.equipo.atuendo .guardarropa > * { flex-shrink: 0; }
+.equipo.atuendo .guardarropa h2 { font-size: 1.4rem; line-height: 1.1; }
+.equipo.atuendo .ver-cifras { padding: .3rem .9rem; font-size: 16px; font-weight: 700; color: var(--tinta); background: var(--crema); border-bottom: 3px solid var(--piedra); }
+
+.equipo .columnas, .equipo .cartas { display: grid; grid-template-columns: repeat(4, minmax(0, 1fr)); gap: .35rem; }
+.equipo .conjunto { display: flex; align-items: center; gap: .35rem; min-height: 0; padding: .3rem .4rem; font-size: 16px; text-align: left; line-height: 1.15; border-color: var(--elemento); }
+.equipo .conjunto .sello-conjunto { flex: none; width: 36px; height: 36px; }
+.equipo .conjunto span { display: flex; flex-flow: row wrap; align-items: center; gap: 0 .3rem; min-width: 0; }
+.equipo .conjunto span > b { flex-basis: 100%; }
+.equipo .conjunto small { font-size: 14px; font-weight: 400; }
+.equipo .conjunto[aria-pressed=true] { background: color-mix(in srgb, var(--elemento) 30%, var(--panel-claro)); }
+.equipo.atuendo .conjunto:disabled { cursor: default; opacity: 1; color: var(--piedra-clara); background: var(--panel-hondo); border-style: dashed; }
+.equipo .conjunto[aria-disabled=true] { cursor: default; }
+.equipo .conjunto i { font-style: normal; font-weight: 700; padding: 0 .4rem; border-radius: 4px; }
+.equipo .conjunto .vestir { color: var(--tinta); background: var(--crema); border-bottom: 3px solid var(--piedra); }
+.equipo .conjunto .puesto { border: 1px solid var(--piedra-clara); font-weight: 400; }
+.equipo .conjunto.completo { background: color-mix(in srgb, var(--elemento) 42%, var(--panel-claro)); border-color: var(--crema); }
+.equipo .conjunto.completo .sello-conjunto { filter: drop-shadow(0 0 5px var(--elemento)) drop-shadow(0 0 2px var(--crema)); }
+.equipo .conjunto.estrena .sello-conjunto { animation: estrena 350ms var(--salida); }
+@keyframes estrena { 30% { transform: scale(1.6) rotate(12deg); } 60% { transform: scale(.92); } }
+@media (prefers-reduced-motion: reduce) { .equipo .conjunto.estrena .sello-conjunto { animation: none; } }
+
+/* Las tarjetas se reparten todo el alto libre; la miniatura crece con lo que sobra de cada una. */
+.equipo.atuendo .cartas { flex: 1 1 0; min-height: 0; grid-template-rows: repeat(2, minmax(44px, 120px) auto); }
+/* Misma miniatura y nombres a la misma altura en toda la fila; lo que sobra queda bajo el texto. */
+.equipo.atuendo .cartas .carta { display: grid; grid-template-columns: minmax(0, 1fr); grid-template-rows: subgrid; row-gap: 0; justify-items: center; }
+.equipo .texto { display: flex; flex-direction: column; align-items: center; align-self: start; min-width: 0; }
+.equipo .carta.entera .texto { display: contents; }
+.equipo .carta { position: relative; display: flex; flex-direction: column; justify-content: center; align-items: center; gap: 0; min-width: 0; padding: .25rem .15rem; font-size: 16px; line-height: 1.2; text-align: center; border-color: color-mix(in srgb, var(--elemento) 55%, var(--piedra)); }
+.equipo .carta .mini { width: 100%; height: 100%; min-height: 0; max-height: 120px; object-fit: contain; contain: size; }
+.equipo .carta .nombre { margin-bottom: .15rem; }
+.equipo .carta .efecto { font-weight: 400; }
+.equipo .carta[aria-pressed=true] { outline: 3px solid var(--sello); outline-offset: -3px; }
+/* Por ganar: sin apagar la letra; se distingue por el canto a trazos, el fondo hondo y la miniatura gris. */
+.equipo .carta.sin-ganar { cursor: default; background: var(--panel-hondo); border-style: dashed; }
+.equipo .carta.sin-ganar .mini { filter: grayscale(1); }
+.equipo .falta { font-size: 14px; color: var(--piedra-clara); }
+.equipo .marca svg { width: 12px; height: 12px; margin-left: .25rem; vertical-align: -1px; fill: var(--elemento); }
+
+/* La prenda lisa: la misma tarjeta, tumbada y con marco neutro. */
+.equipo.atuendo .carta.entera { flex-direction: row; flex-wrap: wrap; gap: 0 .8rem; padding: .15rem .4rem; border-color: var(--piedra-clara); }
+.equipo.atuendo .carta.entera .mini { flex: none; width: min(56px, 7.5vh); height: min(56px, 7.5vh); min-height: 0; }
+.equipo.atuendo .carta.entera .nombre { margin: 0; }
+.equipo.atuendo .carta.entera .sin-nada { color: var(--piedra-clara); }
+
+/* La línea de resumen tiene siempre su sitio, diga algo o no. */
+.equipo.atuendo .linea { margin: 0; padding: 0; height: 1.5em; font-size: 17px; line-height: 1.5; text-align: center; }
+
+/* «Ver cifras»: todo el detalle, con palabras enteras. */
+.equipo .cifras { display: flex; flex-direction: column; gap: .35rem; font-size: 15px; line-height: 1.25; }
+.equipo .cifras h3, .equipo .cifras p { margin: 0; }
+.equipo .cifras h3 { font-size: 17px; }
+.equipo .cifras table { width: 100%; border-collapse: collapse; }
+.equipo .cifras :is(th, td) { padding: .05rem .25rem; }
+.equipo .cifras i { font-style: normal; }
+.equipo .totales { display: grid; grid-template-columns: minmax(0, 1fr); gap: 2px; }
+.equipo .totales section { display: flex; align-items: baseline; gap: .5rem; min-width: 0; padding: .05rem .35rem; background: var(--panel-hondo); border-left: 3px solid var(--elemento); border-radius: 0 6px 6px 0; }
+.equipo .totales h5 { display: flex; align-items: center; flex: 0 0 4.8em; gap: .3rem; margin: 0; font-size: 15px; color: var(--elemento); }
+.equipo .totales h5 svg { width: 13px; height: 13px; fill: currentColor; }
+.equipo .totales ul { display: flex; flex-wrap: wrap; flex: 1; min-width: 0; gap: 0 1rem; list-style: none; margin: 0; padding: 0; }
+.equipo .totales li { display: flex; gap: .4rem; }
+.equipo .totales li > b { white-space: nowrap; }
+.equipo .totales li > span:first-child { color: var(--crema); }
+.equipo .totales li.nada { color: var(--piedra-clara); }
+.equipo .llevas { display: grid; grid-template-columns: repeat(3, minmax(0, 1fr)); gap: .35rem; }
+.equipo .llevas button { display: flex; flex-direction: column; align-items: flex-start; justify-content: flex-start; gap: .15rem; padding: .3rem .45rem; font-size: 14px; font-weight: 400; line-height: 1.2; text-align: left; border-color: color-mix(in srgb, var(--elemento, var(--piedra)) 55%, var(--piedra)); }
+.equipo .llevas small { color: var(--piedra-clara); font-size: 14px; }
+
+.equipo .oculto { position: absolute; top: 0; left: 0; width: 1px; height: 1px; overflow: hidden; clip-path: inset(50%); white-space: nowrap; }
+
+/* A 720 de alto la letra baja un punto para que la ranura más larga quepa entera. */
+@media (max-height: 800px) {
+  .equipo .carta { font-size: 15px; line-height: 1.18; }
+  .equipo.atuendo .carta.entera .mini { width: 46px; height: 46px; }
+  .equipo .conjunto { padding-block: .2rem; }
+}
+/* Pantallas bajas (1024×640): las tarjetas ponen la miniatura junto al nombre. */
+@media (max-height: 680px) {
+  .equipo .vestidor { flex-basis: 29%; }
+  .equipo .lienzo-mago { left: 100px; }
+  .equipo .ranura { width: 96px; }
+  .equipo .ranura .mini { width: 40px; }
+  .equipo.atuendo .guardarropa { gap: .15rem; border-width: 10px; border-image-width: 12px; padding: 0 .2rem; }
+  .equipo.atuendo .guardarropa h2 { font-size: 1.15rem; }
+  .equipo.atuendo .ver-cifras { padding: .15rem .7rem; font-size: 14px; }
+  .equipo .columnas, .equipo .cartas { gap: .15rem; }
+  .equipo .conjunto { padding: .05rem .2rem; gap: .2rem; font-size: 14px; }
+  .equipo .conjunto .sello-conjunto { width: 24px; height: 24px; }
+  .equipo .conjunto i { padding: 0 .25rem; }
+  .equipo.atuendo .cartas { flex: 1 0 auto; grid-template-rows: none; row-gap: 0; }
+  .equipo.atuendo .cartas .carta { margin-bottom: .15rem; }
+  .equipo .carta:not(.entera) .nombre { align-self: start; }
+  .equipo.atuendo .cartas .carta { grid-template-columns: 52px minmax(0, 1fr); grid-template-rows: none; align-content: start; }
+  .equipo .carta:not(.entera) .texto { display: contents; }
+  .equipo .carta { display: grid; grid-template-columns: 52px minmax(0, 1fr); align-content: start; align-items: center; justify-items: center; column-gap: .2rem; font-size: 14px; line-height: 1.15; padding: .15rem; }
+  .equipo .carta .mini { grid-row: 1; justify-self: end; width: 40px; height: 40px; min-height: 0; }
+  .equipo .carta .nombre { grid-row: 1; margin: 0; }
+  .equipo .carta > .sello { top: -3px; left: -3px; zoom: .55; }
+  .equipo .carta .efecto, .equipo .carta em { grid-column: 1 / -1; }
+  .equipo.atuendo .carta.entera { display: flex; padding-block: 0; }
+  .equipo.atuendo .carta.entera .mini { width: 40px; height: 40px; }
+  .equipo.atuendo .linea { font-size: 14px; }
+  .equipo .cifras { gap: .2rem; font-size: 14px; line-height: 1.15; }
+  .equipo .cifras h3, .equipo .totales h5 { font-size: 14px; }
+  .equipo .llevas button { padding: .15rem .25rem; }
+}
+.equipo.atuendo .guardarropa > .fila { justify-content: space-between; align-self: stretch; }

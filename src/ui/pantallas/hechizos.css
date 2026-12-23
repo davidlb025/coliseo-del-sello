@@ -1,0 +1,92 @@
+/* Hechizos: colección a la izquierda, el mago en el centro, ficha a la derecha y lo equipado abajo. */
+.preparar[data-diseno=completo] main.paso-3 { background: none; overflow: hidden; padding: .4rem .5rem; }
+.libro { flex: 1; min-height: 0; display: grid; gap: .4rem; grid-template-columns: minmax(19rem, 1.25fr) minmax(0, 1.2fr) minmax(16rem, .95fr); grid-template-rows: minmax(0, 1fr) auto; }
+.libro .panel { border-width: 16px; border-image-width: 20px; padding: 0 .2rem; min-height: 0; }
+.libro h2 { font-size: 1.5rem; }
+.oculto { position: absolute; width: 1px; height: 1px; overflow: hidden; clip-path: inset(50%); white-space: nowrap; }
+
+.coleccion-hechizos { display: flex; flex-direction: column; gap: .2rem; }
+.libro .fila.filtros { flex-wrap: nowrap; gap: 3px; }
+.libro .filtros .corte { flex: 1; min-width: 2px; }
+.libro .chip.de-forma { display: grid; place-items: center; width: 28px; height: 28px; padding: 0; flex: none; }
+.libro .chip.de-forma svg { width: 19px; height: 19px; fill: var(--elemento); stroke: var(--tinta); stroke-width: 6; }
+.libro .chip.de-forma span { display: grid; }
+.libro .chip.todas, .libro .chip.ofensiva, .libro .chip.defensiva, .libro .chip.movimiento { --elemento: var(--laton); }
+.libro .chip.de-forma[aria-pressed=true] { background: var(--crema); border-color: var(--laton); }
+.libro .chip { font-size: .875rem; padding: .15rem .6rem; border-width: 2px; border-bottom-width: 3px; border-radius: 5px; border-color: var(--elemento, var(--piedra)); background: var(--panel-claro); }
+.libro .chip[aria-pressed=true] { background: var(--laton); color: var(--tinta); border-color: var(--crema); }
+.libro .catalogo.estante { display: block; padding: 0 4px 4px; }
+.estante h3 { font-size: 1rem; color: var(--elemento); margin: .15rem 0 0; border-bottom: 2px solid color-mix(in srgb, var(--elemento) 45%, transparent); }
+.balda { display: grid; grid-template-columns: repeat(auto-fill, minmax(5.6rem, 1fr)); gap: 0 .1rem; }
+.libro .hechizo { position: relative; display: flex; flex-direction: column; align-items: center; justify-content: flex-start; gap: 0; text-align: center; padding: 3px 1px 1px; font: 700 .875rem/1 var(--letra); background: none; border: 2px solid transparent; border-radius: 8px; }
+.libro .hechizo:is(:hover, :focus-visible) { background: var(--panel-claro); border-color: var(--crema); }
+.libro .balda .sello { --lado: 48px; }
+.marcas-hueco { position: absolute; top: 0; right: 0; display: flex; flex-direction: column; align-items: flex-end; gap: 1px; }
+.libro .hechizo small { margin: 0; font-size: .875rem; background: var(--sello); color: var(--tinta); border-radius: 4px; padding: 0 3px; }
+.libro .hechizo .nuevo { position: absolute; top: 2px; left: 2px; }
+
+.libro .hueco-escena { border: 3px solid var(--piedra); border-radius: 14px; box-shadow: 0 0 0 3px var(--tinta); }
+
+.libro .ficha { align-self: start; max-height: 100%; background: none; display: flex; flex-direction: column; gap: .5rem; overflow: auto; font-size: 1rem; border-radius: 0; }
+.ficha header { display: flex; align-items: center; gap: .8rem; }
+.libro .ficha h3 { font-size: 1.45rem; color: var(--elemento); }
+.claves { margin: 0; display: grid; grid-template-columns: repeat(auto-fit, minmax(4.8rem, 1fr)); gap: .35rem; }
+.claves div { background: var(--panel-hondo); border: 2px solid var(--piedra-honda); border-radius: 6px; padding: .25rem .35rem; text-align: center; }
+.claves dt { font-size: .875rem; color: var(--piedra-clara); }
+.claves dd { margin: 0; font: 800 1.2rem/1.15 var(--titulo); }
+.claves .mejor dd { color: var(--mejor); } .claves .peor dd { color: var(--peor); }
+.cifras summary { cursor: pointer; font-weight: 700; color: var(--laton); }
+.cifras table { font-size: .875rem; margin: .4rem 0; }
+
+.libro .equipados { grid-column: 1 / -1; display: flex; flex-wrap: wrap; align-items: flex-end; justify-content: space-between; gap: .3rem .9rem; }
+.equipados .inventario { padding: 0 .3rem 3px; border: 2px solid transparent; border-bottom: 5px solid var(--piedra-honda); border-radius: 8px; }
+.equipados .inventario.en-uso { border-color: var(--piedra); background: var(--panel-hondo); }
+.equipados h3 { font-size: 1.05rem; }
+.libro .huecos { display: flex; gap: 2px; margin: 2px 0 0; }
+.libro .hueco .contenido { width: auto; height: auto; min-height: 0; display: flex; flex-direction: column; align-items: center; gap: 2px; padding: 2px 3px; background: none; border: 2px solid transparent; border-radius: 8px; }
+.libro .hueco .contenido:is(:hover, :focus-visible) { border-color: var(--crema); }
+.libro .hueco.activo .contenido { border-color: var(--sello); background: color-mix(in srgb, var(--sello) 18%, transparent); box-shadow: none; }
+.libro .hueco kbd { position: static; max-width: 4.6rem; font-size: .875rem; }
+.equipados .sello { --lado: 54px; }
+.libro .hueco .quitar { top: 18px; right: -2px; z-index: 2; width: 20px; height: 20px; padding: 0; line-height: 1; border: 2px solid var(--piedra); border-radius: 50%; background: var(--panel-hondo); opacity: 0; }
+.libro .hueco:is(:hover, :focus-within) .quitar { opacity: 1; }
+.libro .basicos { display: flex; gap: .6rem; }
+.libro .basicos > h3 { display: none; }
+.libro .basicos .opciones { padding: 0 .3rem 3px; border: 2px solid transparent; border-bottom: 5px solid var(--piedra-honda); border-radius: 8px; align-content: space-between; align-self: stretch; }
+.libro .opciones h4 { margin: 0; }
+.libro .opciones { display: grid; grid-template-columns: repeat(3, auto); justify-content: start; gap: 2px; margin: 0; width: 10.6rem; flex-wrap: nowrap; align-content: flex-start; }
+.libro .opciones h4 { flex-basis: 100%; }
+.libro .opciones h4 { width: 100%; font: 800 1.05rem/1.2 var(--titulo); }
+.libro .opciones .hechizo { padding: 2px; min-height: 0; }
+.libro .opciones .hechizo[aria-pressed=true]::after { content: none; }
+.libro .opciones .hechizo[aria-pressed=true] { box-shadow: none; }
+.libro .opciones .sello { --lado: 48px; }
+.libro .opciones .hechizo { align-self: end; margin-bottom: 4px; }
+.ficha .mejorado { color: var(--sello); font-weight: 700; }
+.pie-equipados { width: 100%; display: flex; flex-wrap: wrap; align-items: center; gap: .5rem .8rem; }
+.con-mando .pie-equipados .solo-mando { display: inline !important; }
+
+/* Ventana estrecha: inventarios y básicos en una sola fila baja, y la colección gana el alto. */
+@media (max-width: 1100px) {
+  .libro { grid-template-columns: minmax(0, 1.3fr) minmax(0, .7fr) minmax(0, 1fr); }
+  .libro .equipados { gap: .1rem .3rem; }
+  .equipados .sello { --lado: 36px; }
+  .libro .huecos { gap: 0; }
+  .equipados .inventario { padding-inline: 0; }
+  .libro .hueco .contenido { padding: 0 1px; gap: 0; }
+  .libro .basicos { gap: .2rem; }
+  .libro .basicos .opciones { width: auto; padding-inline: 0; }
+  .libro .opciones .sello { --lado: 32px; }
+  .libro .opciones .hechizo { padding: 0; }
+  .libro .opciones h4 { font-size: .9rem; }
+  .libro .opciones kbd { padding: 0 2px; font-size: .875rem; }
+}
+/* En pantallas bajas la colección manda: fuera la explicación larga y todo más junto. */
+@media (max-height: 700px) {
+  .preparar:has(main.paso-3) > :is(header, footer) { padding-block: .3rem; }
+  .libro h2 { display: none; }
+  .libro .balda .sello { --lado: 48px; }
+  .libro .chip { padding: 0 .45rem; }
+  .libro .fila { gap: .2rem; }
+  .libro .hueco kbd { padding: 0 4px; }
+}

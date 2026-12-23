@@ -1,0 +1,72 @@
+/* El sello: piedra, cristal y luz. Tamaño con --lado; color con la clase del elemento. */
+.sello { isolation: isolate; position: relative; display: inline-block; flex: none; width: var(--lado, 72px); height: var(--lado, 72px); transition: transform 140ms var(--salida); }
+.sello-forma, .sello-forma svg { display: block; width: 100%; height: 100%; overflow: visible; }
+.sello .piedra { fill: var(--piedra); stroke: var(--tinta); stroke-width: 3.5; stroke-linejoin: round; }
+.sello .talla { fill: var(--piedra-honda); }
+.sello .cristal { fill: color-mix(in srgb, var(--elemento) 34%, var(--tinta)); stroke: var(--tinta); stroke-width: 3; }
+.sello .faceta { fill: var(--crema); opacity: .12; }
+.sello .carril { fill: none; stroke: var(--tinta); stroke-width: 6; stroke-linejoin: round; }
+.sello .luz { fill: none; stroke: var(--elemento); stroke-width: 4; stroke-linejoin: round; }
+.sello .velo { fill: var(--tinta); opacity: 0; }
+.sello .destello { fill: var(--crema); opacity: 0; }
+.sello .chapa { fill: var(--laton); stroke: var(--tinta); stroke-width: 3; }
+.sello .muesca { fill: var(--tinta); fill-rule: evenodd; }
+.sello-icono { position: absolute; left: 15%; top: 13%; width: 70%; height: 70%; }
+.sello-icono svg { display: block; width: 100%; height: 100%; }
+.sello-numero { contain: size layout style; position: absolute; inset: 0; display: grid; place-items: center; font: 800 calc(var(--lado, 72px) * .36)/1 var(--titulo); color: var(--crema); -webkit-text-stroke: 4px var(--tinta); paint-order: stroke fill; }
+.sello-candado { position: absolute; left: 31%; top: 27%; width: 38%; height: 38%; display: none; }
+.sello-candado svg { width: 100%; height: 100%; }
+.sello-muescas { position: absolute; left: 0; right: 0; bottom: -9px; display: flex; justify-content: center; gap: 3px; }
+.sello-muescas i { width: 8px; height: 8px; transform: rotate(45deg); background: var(--tinta); border: 1px solid var(--piedra); }
+.sello-muescas i.encendida { background: var(--laton); border-color: var(--crema); }
+
+/* Señalado: se levanta. Vale también cuando lo señala el botón que lo contiene. */
+.sello[data-estado=senalado], :is(button, [role=button]):is(:hover, :focus-visible):not(:disabled) .sello { transform: translateY(-3px) scale(1.05); }
+.sello[data-estado=senalado] .piedra, :is(button, [role=button]):is(:hover, :focus-visible):not(:disabled) 
+
+/* Elegido: encaja con un golpe corto y la luz recorre el borde una vez. */
+.sello[data-estado=elegido] { animation: encajar 180ms var(--salida); }
+.sello[data-estado=elegido] .luz { stroke: var(--sello); stroke-width: 5.5; animation: recorrer 420ms var(--salida); }
+.sello[data-estado=elegido] .piedra { stroke: var(--sello); }
+@keyframes encajar { from { transform: scale(1.14); } }
+@keyframes recorrer { from { stroke-dasharray: 0 100; } to { stroke-dasharray: 100 100; } }
+
+.sello[data-estado=vacio] .piedra { fill: var(--panel-hondo); stroke: var(--piedra); stroke-dasharray: 7 5; stroke-width: 3; }
+.sello[data-estado=vacio] :is(.talla, .carril, .luz, .faceta, .chapa, .muesca) { display: none; }
+.sello[data-estado=vacio] .cristal { fill: var(--tinta); }
+.sello[data-estado=vacio] .sello-icono { display: none; }
+
+/* En combate se lee de reojo: disponible, encendido; recargando, apagado. */
+.sello[data-estado=listo]::before { content: ''; position: absolute; inset: -14%; z-index: -1; border-radius: 50%; background: radial-gradient(closest-side, var(--elemento) 55%, transparent); opacity: .7; }
+.sello[data-estado=listo] .cristal { fill: color-mix(in srgb, var(--elemento) 62%, var(--tinta)); }
+.sello[data-estado=listo] .luz { stroke: color-mix(in srgb, var(--elemento) 55%, #fff); stroke-width: 6; }
+.sello[data-estado=listo] .faceta { opacity: .28; }
+.sello[data-estado=recargando] .velo { opacity: .7; }
+.sello[data-estado=recargando] .cristal { fill: var(--panel-hondo); }
+.sello[data-estado=recargando] .piedra { fill: var(--piedra-honda); }
+.sello[data-estado=recargando] .sello-icono { opacity: .34; filter: grayscale(.85); }
+.sello[data-estado=listo] .destello { animation: destellar 320ms ease-out; }
+@keyframes destellar { 30% { opacity: .75; } }
+
+.sello[data-estado=bloqueado] { filter: grayscale(1); }
+.sello[data-estado=bloqueado] .sello-icono { opacity: .2; }
+.sello[data-estado=bloqueado] .luz { display: none; }
+.sello[data-estado=bloqueado] .sello-candado { display: block; }
+
+.sello[data-estado=mejorado] .piedra { fill: var(--laton); }
+.sello[data-estado=mejorado] .talla { fill: color-mix(in srgb, var(--laton) 60%, var(--tinta)); }
+
+/* Tres tonos de los iconos, sacados del color del elemento. */
+.icono svg .a, .sello-icono .a, .sello-candado .a { fill: var(--acento, var(--crema)); }
+.icono svg .b, .sello-icono .b, .sello-candado .b { fill: var(--elemento); }
+.icono svg .c, .sello-icono .c, .sello-candado .c { fill: color-mix(in srgb, var(--elemento) 62%, var(--tinta)); }
+:is(.icono, .sello-icono) svg :is(.a, .b, .c) { stroke: var(--tinta); stroke-width: 1.4; stroke-linejoin: round; paint-order: stroke fill; }
+:is(.icono, .sello-icono) svg :is(.la, .lb, .lc) { fill: none; stroke-width: 2.8; stroke-linecap: round; stroke-linejoin: round; }
+:is(.icono, .sello-icono) svg .la { stroke: var(--acento2, var(--crema)); }
+:is(.icono, .sello-icono) svg .lb { stroke: var(--elemento); }
+:is(.icono, .sello-icono) svg .lc { stroke: color-mix(in srgb, var(--elemento) 62%, var(--tinta)); }
+
+@media (prefers-reduced-motion: reduce) {
+  .sello, .sello * { animation: none !important; transition: none !important; }
+  :is(button, [role=button]) .sello, .sello[data-estado=senalado] { transform: none !important; }
+}

@@ -1,0 +1,77 @@
+/* Modo Online: la sala sobre el coliseo dibujado, y lo que flota sobre el combate. */
+.pantalla-online { position: absolute; inset: 0; }
+.pantalla-online > .decorado { position: absolute; inset: 0; width: 100%; height: 100%; display: block; }
+.pantalla-online > .decorado svg { width: 100%; height: 100%; }
+.online > .marco { min-width: min(30rem, 92vw); }
+.online label { display: flex; align-items: center; gap: .6rem; font-weight: 700; }
+.online input { font: 800 1.15rem/1.2 var(--titulo); color: var(--crema); background: var(--panel-hondo); border: 2px solid var(--piedra); border-radius: 6px; padding: .35rem .6rem; width: 13rem; user-select: text; }
+.online input[name=codigo] { width: 7.5rem; letter-spacing: .2em; text-transform: uppercase; }
+.online .plazas { display: flex; align-items: center; gap: .5rem; font-weight: 700; }
+.online .plazas button { min-width: 3rem; }
+.online .plazas button[aria-pressed=true] { border-color: var(--laton); color: var(--laton); }
+.online .fila { display: flex; gap: .7rem; align-items: center; }
+.online .codigo { font: 800 2.6rem/1 var(--titulo); letter-spacing: .25em; color: var(--laton); user-select: text; }
+.online :is(.huecos, .clasificacion) { list-style: none; margin: 0; padding: 0; align-self: stretch; display: flex; flex-direction: column; gap: .35rem; }
+.online .huecos li { border: 2px dashed var(--piedra-honda); border-radius: 6px; padding: .25rem .8rem; }
+.online .huecos li.lleno { border-style: solid; border-color: var(--piedra); background: var(--panel-hondo); font-weight: 700; }
+.online .clasificacion { counter-reset: puesto; }
+.online .clasificacion li { display: flex; gap: .8rem; align-items: baseline; text-align: left; counter-increment: puesto; background: var(--panel-hondo); border-radius: 6px; padding: .3rem .8rem; }
+.online .clasificacion li::before { content: counter(puesto) 'º'; font: 800 1.1rem var(--titulo); color: var(--laton); }
+.online .clasificacion small { flex: 1; color: var(--sello); }
+.online .cuenta { font: 800 4rem/1 var(--titulo); color: var(--laton); }
+.online .fallo { border: 2px solid var(--peor); border-radius: 6px; padding: .35rem .8rem; font-weight: 700; }
+.online .fallo::before { content: '! '; }
+
+.duelo-online { position: absolute; inset: 0; pointer-events: none; z-index: 4; }
+.duelo-online > * { position: absolute; margin: 0; }
+.duelo-online .reloj { right: 16px; top: 12px; font: 800 1.2rem/1.2 var(--titulo); color: var(--crema); background: var(--panel); border: 2px solid var(--piedra); border-radius: 8px; padding: .25rem .8rem; }
+.duelo-online .mirar-otro { left: 50%; bottom: 3.4rem; transform: translateX(-50%); white-space: nowrap; pointer-events: auto; text-shadow: none; }
+/* El aviso de partida.ts trae su sitio en línea: aquí se le da placa y se sube sobre el botón. */
+.partida > .mirando { width: fit-content; margin-inline: auto; bottom: 6.4rem !important; padding: .35rem .9rem; font-weight: 700; color: var(--crema); background: var(--panel); border: 2px solid var(--piedra); border-radius: 8px; box-shadow: 0 0 0 2px var(--tinta); }
+.duelo-online .cartel-ronda { left: 0; right: 0; top: 26%; text-align: center; text-shadow: 0 0 6px #000, 0 3px 6px #000; }
+.duelo-online .cartel-ronda h2 { font-size: 3rem; color: var(--laton); margin: 0; }
+.duelo-online .cartel-ronda p { font: 800 4.5rem/1 var(--titulo); color: var(--crema); margin: 0; }
+.duelo-online .aviso-red { left: 50%; top: 58%; transform: translateX(-50%); white-space: nowrap; background: var(--panel); border: 2px solid var(--peor); border-radius: 8px; padding: .4rem 1.1rem; font-weight: 700; color: var(--crema); }
+.duelo-online .aviso-red p { margin: 0; }
+
+/* Tapando el combate mientras se presenta: se monta y dibuja debajo sin verse ni recibir el ratón. */
+.pantalla-online.tapando { z-index: 8; }
+.pantalla-online.tapando ~ .partida { visibility: hidden; }
+.arena-duelo { position: absolute; inset: 0; width: 100%; height: 100%; display: block; }
+.pantalla-online.con-escena > .online { background: none; }
+.online .rueda-espera { width: 44px; height: 44px; border: 6px solid var(--piedra-honda); border-top-color: var(--laton); border-radius: 50%; animation: girar-espera 900ms linear infinite; }
+@keyframes girar-espera { to { transform: rotate(360deg); } }
+
+.online .frente { justify-self: stretch; align-self: stretch; display: flex; flex-direction: column; align-items: center; min-height: 0; padding: 2vh 1rem; text-shadow: 0 0 6px #000, 0 2px 5px #000; }
+.online .frente h2 { font-size: 2.6rem; color: var(--laton); margin: 0; }
+.online .hueco-duelo { flex: 1; align-self: stretch; min-height: 0; }
+.online .nombres { list-style: none; margin: 0; padding: 0; display: flex; justify-content: space-around; align-self: stretch; }
+.online .nombres li { display: flex; align-items: center; gap: .4rem; font: 800 1.7rem/1.2 var(--titulo); color: var(--crema); }
+.online .frente .cuenta { margin: 0; font-size: 3.4rem; }
+
+/* El resultado, a un lado, con la arena en el otro. */
+.online .resultado { justify-self: stretch; align-self: stretch; display: grid; grid-template-columns: minmax(0, 1fr) auto; align-items: center; gap: 1rem; padding: 0 1.2rem; min-height: 0; }
+.online .resultado .hueco-duelo { align-self: stretch; margin: 8vh 0; }
+.online .resultado .marco { max-height: calc(96vh / var(--escala, 1)); overflow: auto; display: flex; flex-direction: column; align-items: center; gap: .6rem; text-align: center; min-width: 0; width: min(30rem, 46vw); }
+.online .resultado .fila { flex-wrap: wrap; justify-content: center; }
+.online > .resultado, .online > .frente { width: 100%; height: 100%; max-width: none; }
+@media (prefers-reduced-motion: reduce) { .online .rueda-espera { animation: none; } }
+/* Con sitio de sobra, ninguna ventana de la sala enseña barra de desplazamiento. */
+@media (min-height: 600px) { .online .marco { max-height: none; overflow: visible; } .online .resultado .marco { max-height: none; overflow: visible; } }
+.online .teclas-codigo { display: grid; grid-template-columns: repeat(8, minmax(0, 1fr)); gap: .25rem; align-self: stretch; }
+.online .teclas-codigo button { min-width: 0; padding: .2rem 0; font-size: 1rem; }
+.online .teclas-codigo .borrar { grid-column: 1 / -1; }
+.online .seguro { display: flex; flex-direction: column; align-items: center; gap: .4rem; }
+.online .seguro p { margin: 0; font-weight: 700; }
+.online .frente .seguro { background: var(--panel); border: 2px solid var(--piedra); border-radius: 8px; padding: .5rem 1rem; }
+.online .cambio-arena { border: 2px solid var(--laton); border-radius: 6px; padding: .35rem .8rem; font-weight: 700; margin: 0; }
+
+/* La Entrada: crear o unirse a la vista; la partida rápida, aparte y más discreta. */
+.online .marco > label { justify-content: center; }
+.online .rapida-entrada { display: flex; align-items: center; gap: .9rem; border-top: 2px solid var(--piedra-honda); padding-top: .7rem; font-size: .9rem; }
+.online .rapida-entrada .plazas { gap: .3rem; }
+.online .rapida-entrada .plazas button { min-width: 2.4rem; padding: .25rem .4rem; }
+/* Cómo están los demás mientras se elige. */
+.preparar .franja { margin: 0; font-weight: 700; }
+/* La cuenta, en sus últimos segundos. */
+.preparar .franja.apura, .sala .porque.apura { color: var(--tinta); background: var(--laton); border-radius: 6px; padding: .2rem .7rem; }

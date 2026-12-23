@@ -1,0 +1,129 @@
+* { box-sizing: border-box; }
+html, body, #app { margin: 0; width: 100%; height: 100%; overflow: hidden; background: var(--hondo); }
+[hidden] { display: none !important; }
+p { margin: 0; }
+
+
+.fila { display: flex; flex-wrap: wrap; gap: .4rem; align-items: center; }
+.pestana { flex: 1; text-align: left; font-weight: 700; }
+.pestana small { display: block; font-weight: 400; opacity: .7; }
+.chip { border-radius: 99px; padding: .2rem .75rem; font-size: .85rem; border-color: var(--elemento, #3a4f7d); }
+.pestana[aria-pressed=true], .chip[aria-pressed=true] { background: var(--crema); color: var(--noche); border-color: var(--menta); }
+.tarjetas { display: grid; grid-template-columns: repeat(auto-fill, minmax(230px, 1fr)); gap: .6rem; }
+.tarjeta { display: flex; flex-direction: column; gap: .25rem; text-align: left; justify-content: flex-start; background: var(--crema2); color: var(--noche); border: 3px solid transparent; padding: .7rem .8rem; font-size: .88rem; }
+.tarjeta[aria-pressed=true] { border-color: var(--menta); box-shadow: 0 0 0 3px var(--menta); }
+.tarjeta h3 { font-size: 1.05rem; }
+.tarjeta .elemento { font-weight: 700; }
+.tarjeta.fuego .elemento { color: #9e3629; } .tarjeta.agua .elemento { color: #155a89; }
+.tarjeta.aire .elemento { color: #05664f; } .tarjeta.tierra .elemento { color: #785006; }
+.tarjeta .mejor { color: #05664f; } .tarjeta .peor { color: #9e3629; }
+.baculos { grid-template-columns: repeat(3, minmax(0, 1fr)); flex: none; }
+.arana { width: 100%; max-height: 165px; }
+.arana .anillo { fill: none; stroke: #c5cdd0; }
+.arana .base { stroke: #5d7079; stroke-width: 1.6; }
+.arana .valores { fill: rgb(8 99 78 / .28); stroke: #08634e; stroke-width: 2.5; }
+.arana text { font: 700 10px system-ui, sans-serif; fill: var(--noche); }
+
+.conjunto { background: var(--noche); border: 2px solid var(--elemento); border-radius: 10px; padding: .45rem .8rem; flex: none; }
+.conjunto.activo { box-shadow: 0 0 12px var(--elemento); }
+.conjunto header { display: flex; flex-wrap: wrap; align-items: baseline; gap: .15rem .8rem; }
+.conjunto h3, .conjunto .progreso { color: var(--elemento); }
+.conjunto header span { opacity: .85; font-size: .85rem; }
+.conjunto td.mejor { color: var(--mejor); } .conjunto td.peor { color: var(--peor); }
+.conjunto:not(.activo) td { opacity: .75; }
+.resumen { background: var(--noche); border-radius: 10px; padding: .7rem 1rem; }
+.resumen ul { list-style: none; margin: .4rem 0; padding: 0; display: grid; grid-template-columns: repeat(auto-fill, minmax(280px, 1fr)); gap: .15rem 1.2rem; }
+.resumen li { display: flex; justify-content: space-between; gap: .6rem; }
+table { border-collapse: collapse; width: 100%; font-size: .83rem; }
+th, td { text-align: left; padding: .2rem .4rem; border-top: 1px solid #32446e; }
+td.elegido { background: var(--menta); color: var(--noche); font-weight: 700; }
+.mejor b, tr.mejor td:last-child { color: var(--mejor); }
+.peor b, tr.peor td:last-child { color: var(--peor); }
+
+.columna { display: flex; flex-direction: column; gap: .5rem; min-height: 0; overflow: auto; }
+.catalogo { flex: 1; min-height: 0; overflow: auto; display: grid; grid-template-columns: repeat(2, minmax(0, 1fr)); grid-auto-rows: min-content; gap: .35rem; padding-right: .2rem; }
+.hechizo { display: flex; align-items: center; gap: .45rem; text-align: left; padding: .3rem .45rem; font-size: .83rem; border-left: 6px solid var(--elemento); }
+.hechizo small { margin-left: auto; color: var(--menta); }
+.hechizo[aria-pressed=true] { background: #2c4675; }
+.icono { display: inline-grid; place-items: center; width: 28px; height: 28px; flex: none; color: var(--elemento); }
+.icono svg, .icono > span { width: 100%; height: 100%; }
+.huecos { display: grid; grid-template-columns: repeat(4, minmax(0, 1fr)); gap: .4rem; margin-top: .25rem; }
+.inventario h3 { font-size: 1rem; }
+.hueco { position: relative; }
+.hueco .contenido { width: 100%; height: 80px; display: flex; flex-direction: column; align-items: center; justify-content: center; gap: .2rem; padding: .3rem; font-size: .75rem; line-height: 1.1; border-color: var(--elemento); }
+.hueco.activo .contenido { background: #2c4675; border-color: #fff; box-shadow: 0 0 0 3px var(--menta); }
+.hueco kbd { position: absolute; top: 4px; left: 4px; }
+.hueco .quitar { position: absolute; top: 2px; right: 2px; padding: 0 .35rem; border: 0; background: transparent; }
+.basicos h3 { font-size: 1rem; } .basicos h3 small { font-weight: 400; opacity: .75; font-size: .78rem; }
+.opciones { display: grid; grid-template-columns: repeat(3, minmax(0, 1fr)); gap: .25rem .4rem; margin-top: .3rem; }
+.opciones h4 { grid-column: 1 / -1; margin: 0; font-size: .8rem; line-height: 1.1; }
+.opciones h4 kbd { font-size: .66rem; padding: 0 4px; }
+/* Los básicos son tarjetas como las del catálogo; la elegida lleva además marco blanco y una marca. */
+.basicos .hechizo { min-height: 44px; }
+.basicos .hechizo[aria-pressed=true] { border-top-color: #fff; border-right-color: #fff; border-bottom-color: #fff; box-shadow: 0 0 0 2px var(--menta); }
+.basicos .hechizo[aria-pressed=true]::after { content: '✓'; margin-left: auto; font-weight: 900; }
+.ficha { background: var(--noche); border-radius: 10px; padding: .8rem; overflow: auto; display: flex; flex-direction: column; gap: .5rem; min-height: 0; font-size: .88rem; }
+.ficha h3 { color: var(--elemento); }
+.ficha .base { opacity: .65; }
+
+.partida { position: relative; width: 100%; height: 100%; overflow: hidden; user-select: none; }
+.arena { display: block; width: 100%; height: 100%; }
+.ajustes { position: fixed; inset: 0; z-index: 20; display: grid; place-items: center; background: color-mix(in srgb, var(--tinta) 82%, transparent); }
+.ajustes > div { width: min(920px, 96vw); height: min(640px, 96vh); display: flex; flex-direction: column; gap: .7rem; padding: 0 .6rem; }
+.ajustes header, .ajustes footer { display: flex; align-items: center; justify-content: space-between; gap: 1rem; }
+.cuerpo-ajustes { flex: 1; min-height: 0; overflow: auto; display: flex; flex-direction: column; gap: .5rem; padding: 3px; }
+.cuerpo-ajustes .una { width: min(420px, 100%); margin: 1rem auto; display: flex; flex-direction: column; gap: 1.1rem; }
+.cuerpo-ajustes .dos { display: grid; grid-template-columns: repeat(2, minmax(0, 1fr)); gap: 1.4rem; }
+.cuerpo-ajustes .dos > div { display: flex; flex-direction: column; gap: .3rem; }
+.deslizador { display: flex; flex-direction: column; gap: .2rem; font-size: .9rem; }
+.deslizador input { width: 100%; accent-color: var(--menta); }
+.asignacion { display: flex; align-items: center; justify-content: space-between; gap: .6rem; padding: .2rem .3rem .2rem .7rem; background: var(--panel-hondo); border-radius: 6px; }
+.asignacion .tecla { min-width: 11rem; padding: .2rem .6rem; }
+.asignacion .esperando { border-color: var(--sello); background: color-mix(in srgb, var(--sello) 25%, var(--panel)); }
+.casilla { display: flex; justify-content: space-between; gap: 1rem; }
+.aviso-ajustes { min-height: 1.4em; color: var(--menta); font-weight: 700; }
+.arena.sin-puntero { cursor: none; }
+.pausa { position: absolute; inset: 0; z-index: 10; display: grid; place-items: center; background: color-mix(in srgb, var(--tinta) 68%, transparent); }
+.pausa > div { display: flex; flex-direction: column; gap: .7rem; text-align: center; min-width: 26rem; max-width: 94vw; max-height: 94vh; overflow: auto; padding: .4rem 1.4rem; }
+
+/* Ayudas que cambian con lo último usado, sin repintar la pantalla. */
+.solo-mando, .con-mando .solo-teclado { display: none !important; }
+.con-mando .solo-mando { display: inline-block !important; }
+.con-mando p.solo-mando { display: block !important; }
+.controles { display: grid; grid-template-columns: repeat(2, auto 1fr); gap: .4rem .9rem; margin: 0; padding-top: .7rem; border-top: 2px solid var(--piedra-honda); text-align: left; font-size: .9rem; align-items: center; }
+.controles dt { opacity: .8; }
+.controles dd { margin: 0; display: flex; gap: .25rem; flex-wrap: wrap; }
+
+/* Atuendo y Báculo enteros en pantallas bajas (1280 × 720): lo mismo, más junto. */
+@media (max-height: 800px) {
+  main.paso-1, main.paso-2 { gap: .4rem; padding: .5rem 1.2rem; }
+  main.paso-1 h2, main.paso-2 h2 { font-size: 1.15rem; }
+  main.paso-1 .pestana { padding: .15rem .7rem; }
+  main.paso-1 .pestana small { display: inline; margin-right: .5rem; }
+  main.paso-1 .chip { padding: 0 .7rem; }
+  main.paso-1 .conjunto { padding: .2rem .7rem; }
+  main.paso-1 .conjunto td, main.paso-1 .conjunto th { padding: 0 .4rem; }
+  main.paso-1 .tarjetas { grid-template-columns: repeat(3, minmax(0, 1fr)); gap: .4rem; }
+  main.paso-1 .tarjeta { display: grid; grid-template-columns: minmax(0, 1fr) auto; align-content: start; gap: .1rem .4rem; padding: .3rem .5rem; font-size: .76rem; line-height: 1.2; }
+  main.paso-1 .tarjeta h3 { font-size: .86rem; }
+  main.paso-1 .tarjeta p { grid-column: 1 / -1; }
+  main.paso-1 .resumen { padding: .3rem .8rem; font-size: .76rem; }
+  main.paso-1 .resumen h3 { font-size: .9rem; }
+  main.paso-1 .resumen ul { margin: .1rem 0; grid-template-columns: repeat(2, minmax(0, 1fr)); gap: 0 1.2rem; }
+  main.paso-2 .baculos .tarjeta { padding: .35rem .6rem; font-size: .76rem; line-height: 1.2; gap: .1rem; }
+  main.paso-2 .tarjeta h3 { font-size: .92rem; }
+  main.paso-2 .arana { max-height: 112px; }
+  main.paso-2 .resumen { padding: .3rem .8rem; }
+  main.paso-2 .resumen h3 { font-size: .95rem; }
+  main.paso-2 table { font-size: .74rem; line-height: 1.2; }
+  main.paso-2 th, main.paso-2 td { padding: .05rem .4rem; }
+}
+
+/* La tecla va en su franja: un nombre largo («Cruceta →», «Mayús izq.») no tapa ni el icono ni la ×. */
+.hueco .contenido { padding-top: 21px; justify-content: flex-start; gap: .1rem; }
+.hueco .icono { width: 24px; height: 24px; }
+.hueco kbd { max-width: calc(100% - 28px); overflow: hidden; white-space: nowrap; text-overflow: ellipsis; font-size: .66rem; padding: 1px 4px; }
+.hechizo small { white-space: nowrap; }
+
+
+.cuerpo-ajustes .calidad { display: flex; align-items: center; justify-content: space-between; gap: .8rem; font-weight: 700; }

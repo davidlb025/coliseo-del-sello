@@ -1,0 +1,262 @@
+/* Menú inicial, pantallas entre combates y mejoras del Coliseo. */
+
+/* ───── Menú ───── */
+.menu { position: relative; height: 100%; overflow: hidden; display: grid; grid-template-rows: auto minmax(0, 1fr) auto; }
+.escenario, .escenario svg { position: absolute; inset: 0; width: 100%; height: 100%; }
+/* El título, tallado: latón con su sombra dura. */
+.menu > header { position: relative; display: flex; flex-direction: column; align-items: center; padding-top: clamp(.5rem, 2.4vh, 1.8rem); }
+.menu .emblema { width: clamp(46px, 7.5vh, 66px); height: clamp(46px, 7.5vh, 66px); filter: drop-shadow(0 0 12px rgb(120 231 187 / .6)); }
+.menu .emblema svg { width: 100%; height: 100%; }
+.menu h1 { font: 800 clamp(2.6rem, 8vh, 4.2rem)/1 var(--titulo); color: var(--laton); text-shadow: 0 -1px 0 var(--crema), 0 3px 0 var(--tinta), 0 6px 0 rgb(0 0 0 / .4), 0 10px 22px rgb(0 0 0 / .7); }
+.menu header p { margin-top: .35rem; letter-spacing: .28em; text-transform: uppercase; font-size: .9rem; text-shadow: 0 2px 4px #000; }
+.puertas { position: relative; display: flex; align-items: flex-end; justify-content: center; gap: clamp(1rem, 3.4vw, 3rem); min-height: 0; padding: .4rem 1rem; }
+.lado { display: flex; flex-direction: column; align-items: center; gap: .45rem; width: 250px; }
+.lado.centro { width: 310px; }
+.lado:not(.centro) { margin-bottom: 2.6rem; }
+/* La puerta es el propio arco, con su peana: sin tarjeta alrededor. */
+button.puerta, button.principal.puerta { width: 100%; display: flex; flex-direction: column; align-items: center; padding: 0; background: none; border: 0; color: var(--crema); font: inherit; transition: transform 180ms var(--salida); }
+button.puerta:hover:not(:disabled), button.puerta:focus-visible, .con-mando button.puerta:focus { transform: translateY(-7px); outline: none; border: 0; }
+button.puerta:disabled { opacity: 1; }
+.vano { display: block; filter: drop-shadow(0 14px 16px rgb(0 0 0 / .55)); }
+.vano svg { display: block; height: calc(34vh / var(--escala, 1)); max-height: 270px; width: auto; }
+.centro .vano svg { height: calc(39vh / var(--escala, 1)); max-height: 310px; }
+.filo { stroke: transparent; }
+.puerta:is(:hover:not(:disabled), :focus-visible) .filo, .con-mando .puerta:focus .filo { stroke: var(--crema); }
+.puerta:disabled .vano { filter: saturate(.55) brightness(.8) drop-shadow(0 14px 16px rgb(0 0 0 / .55)); }
+.peana { position: relative; display: flex; flex-direction: column; align-items: center; gap: .25rem; width: 100%; margin-top: -4px; padding: .45rem .8rem .7rem; background: var(--panel); border: 3px solid var(--piedra); border-radius: 4px 4px 10px 10px; box-shadow: 0 0 0 2px var(--tinta), inset 0 3px 0 rgb(255 244 223 / .12), 0 10px 18px rgb(0 0 0 / .45); }
+.puerta.principal .peana { border-color: var(--laton); }
+.dintel { font: 800 1.75rem/1.1 var(--titulo); }
+.que { font-size: .875rem; line-height: 1.3; min-height: 2.6em; text-wrap: balance; }
+.pie { font: 800 1.05rem/1.2 var(--titulo); padding: .35rem 1.2rem; border-radius: 7px; background: var(--panel-claro); border: 2px solid var(--piedra); border-bottom-width: 4px; }
+.puerta.principal .pie { font-size: 1.2rem; background: var(--sello); border-color: color-mix(in srgb, var(--sello) 45%, var(--tinta)); color: var(--tinta); }
+.puerta:disabled .pie { border-style: dashed; background: none; }
+.mece { transform-origin: 120px 250px; animation: mece 3.6s ease-in-out infinite; }
+.late { transform-origin: 120px 158px; animation: late 2.8s ease-in-out infinite; }
+.rueda { transform-origin: 120px 158px; animation: rueda 24s linear infinite; }
+.respira { animation: respira 4s ease-in-out infinite; }
+@keyframes mece { 0%, 100% { transform: rotate(-3deg); } 50% { transform: rotate(3deg); } }
+@keyframes late { 50% { transform: scale(1.08); } }
+@keyframes rueda { to { transform: rotate(1turn); } }
+@keyframes respira { 50% { opacity: .55; } }
+@media (prefers-reduced-motion: reduce) { :is(.mece, .late, .rueda, .respira) { animation: none; } button.puerta { transition: none; } }
+.de-nuevo { font-size: .875rem; }
+.menu > footer { position: relative; display: flex; align-items: center; justify-content: space-between; padding: .7rem 1.2rem; }
+.confirmar, .capa { position: absolute; inset: 0; display: grid; place-items: center; background: rgb(8 13 30 / .84); z-index: 5; }
+.confirmar > div, .capa > .marco { display: flex; flex-direction: column; align-items: center; gap: .8rem; text-align: center; max-width: min(1100px, calc(94vw / var(--escala, 1))); max-height: calc(94vh / var(--escala, 1)); overflow: auto; }
+.confirmar > div { padding: 1rem 1.6rem; }
+button.peligro { border-color: var(--peor); color: var(--peor); }
+
+/* ───── Entre combates ───── */
+.capa { background: color-mix(in srgb, var(--tinta) 62%, transparent); }
+.capa > .marco { position: relative; border-radius: 0; background: none; padding: .9rem 1.8rem; gap: .7rem; min-width: min(34rem, 92vw); animation: asoma 260ms var(--salida) both; }
+.capa h2, .cartel h2 { font-size: 2.4rem; color: var(--laton); }
+.capa .fila { justify-content: center; flex-wrap: wrap; }
+.capa p { margin: 0; }
+.decorado, .decorado svg { position: absolute; inset: 0; width: 100%; height: 100%; }
+.capa.derrota h2 { color: var(--peor); }
+.capa.derrota { background: radial-gradient(ellipse at center, color-mix(in srgb, var(--tinta) 55%, transparent), color-mix(in srgb, var(--peor) 22%, var(--tinta)) 100%); }
+.enemigos { list-style: none; margin: 0; padding: 0; display: flex; flex-wrap: wrap; justify-content: center; gap: .5rem; }
+.enemigos li { background: var(--panel-hondo); border: 2px solid var(--peor); border-bottom-width: 4px; border-radius: 4px; padding: .2rem .9rem; font-weight: 700; }
+/* Arriba, para no tapar «Haz clic para jugar». */
+.cartel { position: absolute; inset: 0; display: grid; align-content: start; padding-top: 13vh; pointer-events: none; z-index: 3; }
+.cartel > div { width: 100%; display: flex; flex-direction: column; align-items: center; gap: .5rem; padding: 1.1rem; border-block: 3px solid var(--piedra); background: linear-gradient(90deg, transparent, color-mix(in srgb, var(--tinta) 93%, transparent) 22% 78%, transparent); animation: asoma 260ms var(--salida) both; }
+.cartel .fase { font-weight: 700; color: var(--sello); letter-spacing: .2em; text-transform: uppercase; }
+
+.progreso { display: flex; gap: .7rem; }
+.vida-fase { width: min(22rem, 70vw); height: 14px; background: var(--tinta); border: 2px solid var(--piedra); }
+.vida-fase div { height: 100%; background: var(--mejor); transform-origin: left; animation: llenar 350ms var(--salida); }
+@keyframes llenar { from { transform: scaleX(0); } }
+
+/* Recompensas: los hallazgos en fila y una sola ficha, la del que se señala. */
+.capa.recompensas > .marco { width: min(52rem, 94vw); }
+.botin { display: flex; justify-content: center; align-self: stretch; gap: .8rem; }
+.capa.recompensas > .marco > * { flex-shrink: 0; }
+.hallazgo { display: flex; flex-direction: column; align-items: center; gap: .5rem; flex: 0 1 9.5rem; min-width: 0; padding: .7rem .4rem .5rem; background: var(--panel-hondo); animation: revelar 320ms var(--salida) both; }
+.hallazgo[aria-pressed=true] { border-color: var(--elemento); background: color-mix(in srgb, var(--elemento) 18%, var(--panel-hondo)); }
+.hallazgo b { font: 800 1.05rem/1.1 var(--titulo); }
+@keyframes revelar { from { opacity: 0; transform: translateY(16px) scale(.7); } }
+.engarce { position: relative; display: grid; place-items: center; width: 104px; height: 104px; background: color-mix(in srgb, var(--elemento) 30%, var(--tinta)); border: 4px solid var(--piedra); border-radius: 50% 50% 8px 8px; }
+.engarce .sello { position: absolute; right: -12px; bottom: -10px; }
+.retrato:not([src]) { visibility: hidden; }
+.detalle { display: flex; flex-direction: column; align-items: center; gap: .3rem; width: 100%; min-height: 9.5rem; padding-top: .6rem; border-top: 2px solid var(--piedra-honda); }
+.detalle small { color: var(--elemento); font-weight: 700; }
+.detalle p { max-width: 36rem; }
+.detalle .puesto { color: var(--sello); font-weight: 700; }
+.detalle .mejor { color: var(--mejor); } .detalle .peor { color: var(--peor); }
+.detalle .grafico { width: 100%; }
+/* La letra va en unidades del dibujo: a esta altura, 22 son unos 14 px. */
+.detalle .arana { display: block; height: 160px; max-height: none; width: 100%; overflow: visible; margin: .2rem 0; }
+.detalle .arana text { font-size: 22px; }
+.detalle .arana .valores { fill: color-mix(in srgb, var(--sello) 28%, transparent); stroke: var(--sello); }
+.detalle .arana .anillo { stroke: var(--piedra-honda); } .detalle .arana text { fill: var(--crema); }
+.sellos { display: flex; align-items: center; gap: .6rem; font: 800 1.3rem/1.2 var(--titulo); color: var(--laton); }
+.emblema-sello { display: inline-block; flex: none; width: 34px; height: 34px; }
+.emblema-sello svg { width: 100%; height: 100%; }
+
+/* Victoria: la arena a pantalla completa con tu mago; el resumen, a un lado. */
+.capa.final { grid-template-columns: minmax(0, 1fr) auto; grid-template-rows: minmax(0, 1fr); align-items: center; padding: 0 1.2rem 0 0; background: none; }
+.escena-final, .capa.final > .decorado { position: absolute; inset: 0; z-index: -1; width: 100%; height: 100%; display: block; }
+.escena-final > *, .partida > .decorado, .sin-graficos { position: absolute; inset: 0; width: 100%; height: 100%; display: block; }
+/* Combate sin gráficos: el coliseo dibujado y el aviso encima de todo (cartel y ajustes incluidos). */
+.sin-graficos { z-index: 30; display: grid; place-items: center; background: rgb(8 13 30 / .55); }
+.sin-graficos[hidden] { display: none; }
+.sin-graficos > .panel { max-width: min(32rem, 92%); padding: 1.4rem 2rem; text-align: center; }
+.sin-graficos button { margin-top: .6rem; }
+.capa.final { isolation: isolate; }
+.podio { align-self: stretch; justify-self: stretch; display: flex; flex-direction: column; align-items: center; min-height: 0; padding-top: 2vh; }
+.sello-triunfo { display: block; width: clamp(90px, 22vh, 220px); aspect-ratio: 1; border-radius: 50%; filter: drop-shadow(0 0 26px var(--sello)); animation: revelar 350ms var(--salida) both; }
+.sello-triunfo svg { width: 100%; height: 100%; }
+.hueco-mago { flex: 1; width: 100%; min-height: 0; }
+.capa.final > .marco { width: min(27rem, 44vw); min-width: 0; gap: .5rem; font-size: .9rem; }
+.marcas { display: grid; grid-template-columns: 1fr 1fr; gap: .4rem 1.5rem; margin: 0; }
+.marcas dt { font-size: .875rem; opacity: .8; } .marcas dd { margin: 0; font: 800 1.2rem var(--titulo); }
+.equipo-final { list-style: none; margin: 0; padding: 0; display: grid; grid-template-columns: repeat(2, minmax(0, 1fr)); gap: .3rem .8rem; font-size: .875rem; }
+.equipo-final li { display: flex; align-items: center; gap: .5rem; text-align: left; }
+
+/* ───── Preparación del Coliseo ───── */
+.punto { display: inline-block; width: 8px; height: 8px; margin-left: .35rem; border-radius: 50%; background: #ffd75e; vertical-align: top; }
+.nuevo { font: 800 .66rem/1 system-ui, sans-serif; text-transform: uppercase; font-style: normal; background: #ffd75e; color: var(--noche); border-radius: 4px; padding: 2px 4px; }
+.coliseo nav button { padding: .4rem .65rem; }
+/* Mejoras: colección, el sello elegido en grande sobre la arena y sus tres líneas. */
+.preparar[data-diseno=completo] main.mejoras { display: grid; grid-template-columns: minmax(19rem, 1.25fr) minmax(12rem, .75fr) minmax(21rem, 1.25fr); grid-template-rows: minmax(0, 1fr); gap: .5rem; padding: .5rem; overflow: hidden; background: none; }
+.mejoras .panel { border-width: 16px; border-image-width: 20px; border-radius: 0; min-height: 0; overflow: auto; padding: 0 .3rem; }
+.mejoras .columna { display: flex; flex-direction: column; gap: .4rem; overflow: hidden; }
+.mejoras .columna h2 { font-size: 1.5rem; }
+.mejoras .ficha { background: none; }
+.vitrina { display: flex; flex-direction: column; align-items: center; gap: .9rem; min-height: 0; text-align: center; padding-top: .6rem; }
+.vitrina .sello { animation: asoma 260ms var(--salida); }
+/* Los rombos de nivel no se aplastan nunca: si no caben, hacen otra fila (12 niveles: seis y seis). */
+.vitrina .sello { margin-bottom: 6px; }
+.vitrina .sello-muescas { flex-wrap: wrap; gap: 7px; top: calc(100% + 1px); bottom: auto; left: 50%; right: auto; width: max-content; translate: -50% 0; }
+.vitrina .sello-muescas i { flex: none; width: 13px; height: 13px; }
+/* Ancho de seis rombos, sea cual sea el del sello. */
+.vitrina .sello-muescas:has(i:nth-child(10)) { width: 116px; }
+.vitrina .sello:has(.sello-muescas i:nth-child(10)) { margin-bottom: 26px; }
+.vitrina .sello-muescas i.recien { animation: encender 350ms var(--salida) backwards; }
+.vitrina .rotulo { background: color-mix(in srgb, var(--tinta) 88%, transparent); border-block: 3px solid var(--piedra); padding: .3rem 1.4rem .4rem; }
+.vitrina .rotulo h3 { font-size: 1.6rem; color: var(--elemento); margin: 0; }
+.vitrina .rotulo p { margin: 0; font-size: .875rem; }
+/* Con un hueco más bajo, la cámara del mago se sale de la arena y el fondo queda negro. */
+.vitrina .hueco-escena { flex: 1; width: 100%; min-height: 12.5rem; }
+.sellos-libres { display: flex; align-items: center; gap: .5rem; margin: 0; }
+.sellos-libres b { font: 800 1.7rem/1 var(--titulo); color: var(--laton); }
+.mejoras .filtros { display: flex; gap: 3px; flex-wrap: wrap; }
+.mejoras .chip { font-size: .875rem; padding: .15rem .6rem; border: 2px solid var(--elemento); border-bottom-width: 3px; border-radius: 5px; background: var(--panel-claro); }
+.mejoras .chip.todos { --elemento: var(--laton); }
+.mejoras .chip.de-forma { display: grid; place-items: center; width: 30px; height: 30px; padding: 0; }
+.mejoras .chip.de-forma svg { width: 20px; height: 20px; fill: var(--elemento); stroke: var(--tinta); stroke-width: 6; }
+.mejoras .chip[aria-pressed=true] { background: var(--crema); color: var(--tinta); border-color: var(--laton); }
+.coleccion { flex: 1; min-height: 0; overflow: auto; padding: 0 4px 4px; }
+.coleccion h3 { font-size: 1rem; color: var(--laton); margin: .1rem 0; border-bottom: 2px solid var(--piedra-honda); }
+.rejilla { display: grid; grid-template-columns: repeat(auto-fill, minmax(5.6rem, 1fr)); gap: .1rem; }
+.mejorable { position: relative; display: flex; flex-direction: column; align-items: center; justify-content: flex-start; gap: 0; padding: 3px 1px 2px; font: 700 .875rem/1 var(--letra); background: none; border: 2px solid transparent; border-radius: 8px; }
+.mejorable:is(:hover, :focus-visible) { background: var(--panel-claro); border-color: var(--crema); }
+.mejorable[aria-pressed=true] { border-color: var(--sello); background: var(--panel-claro); }
+.mejorable small { position: absolute; top: 2px; right: 2px; background: var(--sello); color: var(--tinta); border-radius: 4px; padding: 0 3px; }
+.mejorable .nuevo { position: absolute; top: 2px; left: 2px; }
+.mejoras .cifras { display: block; flex: none; margin-top: auto; padding: 2px; width: 100%; background: none; border: 2px solid transparent; font: inherit; text-align: left; cursor: default; }
+.mejoras .cifras:is(:hover, :focus-visible) { border-color: var(--crema); }
+.cifras table { width: 100%; }
+.lineas { display: flex; flex-direction: column; gap: .4rem; }
+.linea { display: grid; grid-template-columns: minmax(0, 1fr) auto auto; grid-template-rows: auto auto; gap: .1rem .5rem; align-items: center; background: var(--panel-hondo); border-left: 4px solid var(--elemento); border-radius: 4px; padding: .45rem .7rem; }
+.linea .titulo { display: flex; flex-wrap: wrap; align-items: center; gap: .1rem .6rem; min-width: 0; }
+.linea .titulo small { opacity: .75; }
+.linea p { grid-column: 1; margin: 0; font-size: .875rem; color: var(--mejor); }
+.linea button { grid-row: 1 / 3; }
+.linea .devolver { grid-column: 2; } .linea .subir { grid-column: 3; min-width: 10.5rem; }
+.pasos { display: inline-flex; flex-wrap: wrap; gap: 8px; padding: 0 4px; }
+.pasos i { flex: none; width: 11px; height: 11px; transform: rotate(45deg); background: var(--tinta); border: 1px solid var(--piedra); }
+.pasos i.puesto { background: var(--laton); border-color: var(--crema); }
+.pasos i.recien { animation: encender 350ms var(--salida); }
+@keyframes encender { from { transform: rotate(45deg) scale(2.2); opacity: 0; } }
+
+@media (max-height: 800px) {
+  .que { min-height: 2.4em; font-size: .875rem; }
+  .vano svg { max-height: 28vh; }
+  .capa > .marco { gap: .45rem; padding: .4rem 1.2rem; }
+  .capa h2 { font-size: 2rem; }
+  .detalle { min-height: 8rem; }
+  .modo { height: 13.5rem; } .modo-medio { height: 14.5rem; } .modo-dificil { height: 15.5rem; } .modo-hardcore { height: 17rem; }
+  .vitrina .sello { --lado: 160px !important; }
+}
+
+/* Ventana muy baja: los hallazgos encogen para que la ficha y los Sellos quepan sin desplazar. */
+@media (max-height: 660px) {
+  /* En Mejoras el sello cede para que quepan sus dos filas de rombos sin achicar el hueco del mago. */
+  .vitrina .sello { --lado: 124px !important; }
+  .capa.recompensas > .marco { gap: .25rem; }
+  .hallazgo { gap: .2rem; padding: .3rem .3rem .25rem; }
+  .hallazgo .sello { --lado: 66px !important; }
+  .hallazgo .engarce { width: 66px; height: 66px; }
+  .hallazgo .engarce .retrato { width: 58px; height: 58px; }
+  .hallazgo .engarce .sello { --lado: 28px !important; }
+  .detalle { min-height: 0; gap: .1rem; padding-top: .3rem; }
+  .detalle .arana { height: 150px; }
+}
+
+.premio .puesto { margin-top: auto; font-weight: 700; color: var(--menta); }
+
+/* ───── Elección de dificultad: cuatro puertas, cada una más alta que la anterior ───── */
+.eleccion { position: relative; height: 100%; overflow: auto; display: flex; flex-direction: column; align-items: center; justify-content: center; gap: .9rem; padding: 1rem; isolation: isolate; }
+.eleccion > .decorado { z-index: -2; }
+.eleccion::before { content: ''; position: absolute; inset: 0; z-index: -1; background: color-mix(in srgb, var(--tinta) 45%, transparent); }
+.eleccion.a-muerte::before { background: color-mix(in srgb, color-mix(in srgb, var(--peor) 28%, var(--tinta)) 85%, transparent); }
+.eleccion h2 { font-size: 2.4rem; color: var(--laton); background: color-mix(in srgb, var(--tinta) 90%, transparent); border-block: 3px solid var(--piedra); padding: .2rem 2.4rem .35rem; }
+.modos { display: flex; align-items: flex-end; justify-content: center; gap: clamp(.6rem, 2vw, 1.6rem); }
+.modo { width: clamp(8.5rem, 17vw, 13rem); height: 16rem; display: flex; flex-direction: column; align-items: center; justify-content: flex-end; gap: .5rem; padding: .8rem .6rem; overflow: hidden; background: radial-gradient(ellipse 90% 55% at 50% 62%, color-mix(in srgb, var(--piedra) 75%, var(--panel)), var(--panel) 75%); border: 6px solid var(--piedra); border-bottom-width: 10px; border-radius: 999px 999px 6px 6px; transition: transform 160ms var(--salida); }
+.modo-medio { height: 17rem; } .modo-dificil { height: 18rem; } .modo-hardcore { height: 20rem; width: clamp(9.5rem, 20vw, 15.5rem); }
+.modo .siluetas { display: block; width: 100%; flex: 1; min-height: 0; color: var(--tinta); }
+.modo .siluetas svg { display: block; width: 100%; height: 100%; fill: currentColor; }
+.modo .siluetas .dragon { fill: color-mix(in srgb, var(--tinta) 82%, var(--piedra)); }
+.modo .siluetas .delante { stroke: var(--piedra); stroke-width: .9; }
+.modo-hardcore .siluetas .dragon { fill: var(--tinta); }
+.modo .siluetas .ojos { fill: var(--peor); }
+.modo:hover:not(:disabled), .modo:focus-visible { transform: translateY(-6px); }
+.modo[aria-pressed=true] { border-color: var(--sello); transform: translateY(-10px); }
+.modo .emblema { display: block; flex: none; height: 30px; width: 100%; color: var(--crema); }
+.modo[aria-pressed=true] .emblema { color: var(--sello); }
+.modo .emblema svg { width: 100%; height: 100%; }
+.modo .nombre { font: 800 1.9rem/1 var(--titulo); }
+.modo-hardcore { background: radial-gradient(ellipse 100% 60% at 50% 55%, color-mix(in srgb, var(--peor) 75%, var(--tinta)), color-mix(in srgb, var(--peor) 12%, var(--tinta)) 80%); box-shadow: 0 0 34px color-mix(in srgb, var(--peor) 55%, transparent); border-color: color-mix(in srgb, var(--peor) 70%, var(--tinta)); }
+.modo-hardcore .emblema, .modo-hardcore[aria-pressed=true] .emblema { color: var(--peor); height: 40px; }
+.modo-hardcore .nombre { color: var(--peor); letter-spacing: .08em; }
+.modo-hardcore strong { text-transform: uppercase; letter-spacing: .14em; font-size: .875rem; border-block: 2px solid var(--peor); padding: .15rem .4rem; }
+.modo-hardcore[aria-pressed=true] { border-color: var(--peor); }
+.explicacion { width: min(46rem, 100%); min-height: 7.5rem; text-align: center; }
+.explicacion p { margin: .2rem .6rem; }
+.explicacion .frase { font-size: 1.15rem; }
+
+.explicacion.de-hardcore .morir { color: var(--peor); font-weight: 700; }
+.advertencia { min-height: 1.4em; margin: 0; font-weight: 700; text-shadow: 0 2px 6px var(--tinta); }
+.a-muerte .advertencia { color: var(--peor); font-size: 1.1rem; background: var(--tinta); border: 2px solid var(--peor); padding: .3rem .9rem; }
+.a-muerte button.principal { background: var(--peor); border-color: color-mix(in srgb, var(--peor) 45%, var(--tinta)); }
+.eleccion .fila { gap: 1rem; }
+.capa .ayuda { font-weight: 700; color: var(--sello); }
+.capa.muerte { background: radial-gradient(ellipse at center, color-mix(in srgb, color-mix(in srgb, var(--peor) 24%, var(--tinta)) 62%, transparent), color-mix(in srgb, var(--tinta) 92%, transparent)); }
+/* Debajo de una capa, el combate se ve sin sus rótulos. */
+.partida:has(~ .capa) > :not(canvas, .decorado) { visibility: hidden; }
+.capa.muerte h2 { font-size: 3.6rem; color: var(--peor); letter-spacing: .14em; }
+.capa.muerte .llegada { font-size: 1.2rem; font-weight: 700; }
+@keyframes asoma { from { opacity: 0; transform: translateY(10px); } }
+@media (prefers-reduced-motion: reduce) {
+  .capa *, .cartel *, .capa > .marco, .modo, .pasos i { animation: none !important; transition: none !important; }
+  .modo:is(:hover, :focus-visible, [aria-pressed=true]):not(:disabled) { transform: none; }
+}
+
+/* ───── Abandonar en Hardcore y aviso de otra pestaña ───── */
+.pausa > .abandono { position: absolute; inset: 0; z-index: 5; display: grid; place-items: center; padding: 1rem; border: 0; border-radius: 0; background: rgb(20 2 6 / .93); }
+.abandono > div { display: block; max-width: 26rem; padding: 1.6rem 2rem; text-align: center; background: #14040a; border: 3px solid #a3212f; border-radius: 16px; }
+.abandono h2 { color: #ff6b72; }
+.abandono .fila { display: flex; gap: .8rem; justify-content: center; margin-top: 1rem; }
+.abandono button.peligro { background: #c42b38; border-color: #ff5a63; color: #fff; }
+.capa .motivo { font-weight: 700; color: var(--peor); }
+.aviso-menu { position: absolute; z-index: 3; left: 50%; bottom: 1.2rem; transform: translateX(-50%); padding: .6rem 1.1rem; background: #3a1018; border: 2px solid #ff8f7a; border-radius: 10px; font-weight: 700; white-space: nowrap; }
+
+/* ───── Arco hacia quien te golpea ───── */
+.arco-golpe { position: absolute; left: 50%; top: 50%; width: min(36vh, 280px); aspect-ratio: 1; border-radius: 50%; border: 12px solid transparent; border-top-color: #ff2f3d; filter: drop-shadow(0 0 7px rgb(255 30 45 / .9)); pointer-events: none; }
+
+/* Ventanas estrechas: la colección y el sello ceden sitio a las tres líneas. */
+@media (max-width: 1100px) {
+  .preparar[data-diseno=completo] main.mejoras { grid-template-columns: minmax(18rem, 1.1fr) minmax(11rem, .6fr) minmax(23rem, 1.4fr); }
+  .linea .subir { min-width: 0; }
+}

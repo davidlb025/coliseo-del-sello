@@ -1,0 +1,185 @@
+/* El HUD de combate: mismos sellos y la misma piedra, legibles sobre arena clara y sobre cielo. */
+.hud, .hud-mundo, .dolor { position: absolute; inset: 0; pointer-events: none; }
+.hud { overflow: hidden; text-shadow: 0 1px 3px #000; }
+/* Las capas de las barras quedan dentro de este nivel: nunca por encima de la mira, el HUD o la pausa. */
+.hud-mundo { z-index: 0; }
+.hud-arcos { position: absolute; inset: 0; pointer-events: none; }
+/* `will-change`: capa propia desde el principio; sin ella el primer golpe de la sesión daba un tirón. */
+.dolor { background: radial-gradient(ellipse at center, transparent 55%, rgb(209 54 31 / .85) 100%); opacity: 0; will-change: opacity; }
+.mira { position: absolute; left: 50%; top: 50%; width: 8px; height: 8px; margin: -4px; border-radius: 50%; background: #fff; box-shadow: 0 0 0 2px rgb(0 0 0 / .6); }
+.barra.muneco { position: absolute; left: 0; top: 0; width: 96px; height: 18px; border-width: 1px; }
+.barra.muneco { transform-origin: 50% 100%; }
+.barra.muneco.estructura .relleno { background: #9a7433; border-radius: 99px; }
+.barra.muneco.estructura.golpeada { border: 2px solid #ffd75e; box-shadow: 0 0 0 3px rgb(255 215 94 / .5); }
+.barra.muneco.enemiga { border-color: #ff8f7a; }
+
+/* La placa de un contrincante: piedra tallada con el nombre, el surco de la vida y, debajo, sus estados. */
+.placa { display: flex; flex-direction: column; align-items: center; gap: 3px; text-shadow: none; }
+.barra.muneco.placa { width: 150px; height: auto; overflow: visible; background: none; border: 0; border-radius: 0; }
+.barra.muneco.placa.de-practica { width: 118px; }
+.placa-cuerpo { position: relative; align-self: stretch; display: flex; flex-direction: column; gap: 2px; padding: 3px 5px 5px; background: var(--panel); border: 2px solid var(--piedra); border-radius: 9px 9px 5px 5px; box-shadow: 0 0 0 2px var(--tinta), inset 0 2px 0 rgb(255 244 223 / .14), 0 3px 8px rgb(0 0 0 / .45); }
+.placa em { display: flex; align-items: center; justify-content: center; gap: 5px; white-space: nowrap; font: 800 15px/17px var(--titulo); font-style: normal; color: var(--crema); }
+.placa em small { font: 800 12px/1 var(--letra); color: var(--fuego); }
+/* La marca de cada rival: triángulo, cuadrado o círculo. La forma basta; el color acompaña. */
+.marca { display: inline-block; flex: none; width: 11px; height: 11px; vertical-align: -1px; filter: drop-shadow(0 0 1px #000) drop-shadow(0 0 1px #000); }
+.marca-0 { background: #ffb03a; clip-path: polygon(50% 0, 100% 100%, 0 100%); }
+.marca-1 { background: #6fd8ff; }
+.marca-2 { background: #e39bff; border-radius: 50%; }
+/* La punta señala a quién pertenece. */
+.barra.muneco.placa .placa-cuerpo::after { content: ''; position: absolute; left: 50%; bottom: -8px; margin-left: -6px; border: 6px solid transparent; border-bottom: 0; border-top: 6px solid var(--piedra); }
+.surco { position: relative; height: 17px; overflow: hidden; background: var(--panel-hondo); border-radius: 4px; box-shadow: inset 0 2px 3px rgb(0 0 0 / .6), 0 0 0 1px var(--tinta); }
+.placa .surco :is(.relleno, .rastro) { position: absolute; inset: 0; transform-origin: 0 50%; }
+.placa .surco .relleno { background: linear-gradient(#e86a4f 0 38%, #b23a28 38% 100%); }
+/* Lo recién perdido: rayado, para distinguirlo también por la trama, y se encoge con retraso. */
+.placa .surco .rastro { background: repeating-linear-gradient(115deg, #ffe7a3 0 4px, #e9b65a 4px 7px); transition: transform 500ms var(--salida) 350ms; }
+.placa .surco .cuanto { position: relative; display: block; text-align: center; font: 800 15px/17px var(--titulo); color: #fff; text-shadow: 0 0 3px #000, 0 1px 2px #000; }
+.surco .raya { position: absolute; top: 0; bottom: 0; width: 3px; margin-left: -1px; background: var(--crema); opacity: .85; }
+.barra.muneco.placa.golpeada .placa-cuerpo { border-color: #ffd75e; box-shadow: 0 0 0 2px var(--tinta), 0 0 0 4px rgb(255 215 94 / .55), 0 3px 8px rgb(0 0 0 / .45); }
+.placa-cuerpo.recibe { animation: recibe 220ms var(--salida); }
+@keyframes recibe { 0% { filter: brightness(2.4); transform: translateX(-4px); } 40% { transform: translateX(3px); } }
+.estados-rival { display: flex; gap: 3px; }
+.estados-rival[hidden] { display: none; }
+.estado-rival { display: flex; align-items: center; gap: 2px; height: 22px; padding: 0 3px; font-style: normal; background: var(--panel-hondo); border: 2px solid var(--piedra-honda); border-radius: 6px; box-shadow: 0 0 0 1px var(--tinta); }
+.estado-rival svg { display: block; width: 16px; height: 16px; fill: currentColor; }
+.estado-rival b { font: 800 13px/1 var(--titulo); color: var(--crema); }
+.estado-rival.mojado { color: var(--agua); }
+.estado-rival.marcado { color: var(--fuego); }
+.estado-rival.ralentizado { color: var(--aire); }
+.estado-rival.atrapado { color: var(--tierra); }
+.estado-rival.egida { color: #d9d2ff; border-radius: 6px 6px 10px 10px; }
+.tallo { position: absolute; left: 0; top: 0; width: 1px; background: rgb(255 244 223 / .8); box-shadow: 0 0 2px #000; }
+/* Égida puesta: un arco fino bajo la mira, lejos de las barras, que se acorta por las dos puntas al perder PE. */
+.escudo-puesto { position: absolute; left: 50%; top: 50%; width: 152px; height: 152px; margin: -76px; opacity: .9; }
+.escudo-puesto[hidden] { display: none; }
+.escudo-puesto svg { display: block; }
+.escudo-puesto path { stroke: #d9d2ff; stroke-width: 3; stroke-dasharray: calc(var(--resto, 1) * 100) 200; stroke-dashoffset: calc((var(--resto, 1) - 1) * 50); }
+.escudo-puesto .halo { stroke: rgb(125 107 255 / .45); stroke-width: 7; }
+/* Lo que queda tras la piedra se funde: no se ve nada a través del entorno. */
+.barra.muneco, .tallo, .cifra { transition: opacity 150ms; }
+.barra.muneco.tapada, .tallo.tapada, .cifra.tapada { opacity: 0 !important; }
+.hud { font-weight: 700; }
+.barra { position: relative; height: 20px; background: var(--panel-hondo); border: 2px solid var(--crema); border-radius: 4px; overflow: hidden; }
+.barra .relleno, .preparacion .relleno { position: absolute; inset: 0 auto 0 0; background: #2fa57c; }
+.barra span { position: relative; display: block; text-align: center; font: 800 14px/16px var(--letra); text-shadow: 0 0 3px #000, 0 1px 2px #000; }
+.cifra { z-index: 10; position: absolute; left: 0; top: 0; font: 800 30px/1 var(--titulo); color: var(--elemento); -webkit-text-stroke: 5px var(--tinta); paint-order: stroke fill; text-shadow: none; }
+
+/* Vida tallada: marco de piedra, relleno vivo y el rastro de lo recién perdido. */
+.vida { position: absolute; left: 20px; top: 16px; width: 340px; display: flex; flex-direction: column; gap: .4rem; }
+.vida .barra { height: 34px; border: 3px solid var(--piedra); border-radius: 8px; box-shadow: 0 0 0 3px var(--tinta), inset 0 3px 0 rgb(0 0 0 / .45), 0 5px 10px rgb(0 0 0 / .4); }
+.vida .barra :is(.relleno, .rastro) { position: absolute; inset: 0; transform-origin: 0 50%; }
+.vida .barra .relleno { background: linear-gradient(#5fe0ac 0 38%, #2fa57c 38% 100%); }
+.vida .barra .rastro { background: #ffd75e; transition: transform 500ms var(--salida) 250ms; }
+.vida .barra span { font: 800 20px/28px var(--titulo); }
+.estados { color: var(--sello); min-height: 1.4em; }
+.estados:not(:empty) { align-self: flex-start; background: var(--panel); border: 2px solid var(--piedra); border-radius: 6px; padding: .15rem .6rem; }
+
+/* Los sellos, abajo a la derecha. */
+.accion { position: absolute; right: 18px; bottom: 14px; display: flex; flex-direction: column; align-items: flex-end; gap: .35rem; }
+.ranuras { display: flex; align-items: flex-end; gap: 6px; }
+.ranura { position: relative; width: 96px; display: flex; flex-direction: column; align-items: center; gap: 2px; text-align: center; }
+.ranura .sello { --lado: 84px; }
+.ranura.basica { width: 86px; } .ranura.basica .sello { --lado: 64px; }
+.ranura kbd { white-space: nowrap; }
+/* En combate ya sabes qué llevas: la muesca de categoría solo tapaba el dibujo. */
+.hud .sello :is(.chapa, .muesca) { display: none; }
+.ranura .nombre { min-height: 30px; font: 700 max(14px, 13px / var(--z, 1))/1.1 var(--letra); text-shadow: 0 0 3px #000, 0 1px 3px #000; }
+.ranura.puesta .sello-numero { font-size: 20px; align-items: end; padding-bottom: 12px; }
+.separador { width: 3px; align-self: stretch; margin: 12px 2px 30px; background: var(--piedra); box-shadow: 0 0 0 1px var(--tinta); }
+.cambio { display: flex; align-items: center; gap: 6px; font: 800 17px/1 var(--titulo); text-shadow: 0 0 3px #000, 0 1px 3px #000; }
+.reservas { display: flex; gap: 8px; }
+:is(.cambio, .reserva)[hidden] { display: none; }
+.reserva { display: flex; align-items: center; gap: 3px; padding: 3px 6px; background: rgb(18 12 36 / .78); border: 2px solid var(--piedra-honda); border-radius: 8px; }
+.reserva b { font: 800 16px/1 var(--titulo); color: var(--piedra-clara); margin-right: 2px; }
+.reserva .sello { --lado: 42px; }
+.reserva .engaste { display: flex; }
+.reserva .sello-numero { font-size: 18px; -webkit-text-stroke-width: 3px; }
+.reserva .sello[data-estado=listo]::before { display: none; }
+.gira { animation: girar 150ms var(--salida); }
+@keyframes girar { from { transform: translateY(14px); opacity: .2; } }
+
+/* Carteles y avisos: placas de piedra. */
+.aviso, .bienvenida, .preparacion, .caido { background: var(--panel); border: 2px solid var(--piedra); box-shadow: 0 0 0 2px var(--tinta), 0 6px 14px rgb(0 0 0 / .4); text-shadow: none; }
+.aviso { position: absolute; left: 50%; top: 66%; transform: translate(-50%, 6px); border-radius: 8px; padding: .35rem 1.2rem; opacity: 0; white-space: nowrap; font: 800 20px/1.2 var(--titulo); transition: opacity 150ms, transform 150ms var(--salida); }
+.aviso.visible { opacity: 1; transform: translate(-50%, 0); }
+.preparacion { position: absolute; left: 50%; top: 61%; width: 230px; margin-left: -115px; height: 22px; border-radius: 6px; overflow: hidden; }
+.preparacion .relleno { right: 0; transform-origin: 0 50%; background: #b96f1c; }
+.preparacion span { position: relative; display: block; text-align: center; font: 800 14px/18px var(--letra); text-shadow: 0 1px 2px #000; }
+.caido { position: absolute; left: 50%; top: 34%; transform: translateX(-50%); white-space: nowrap; padding: .5rem 1.6rem; border-radius: 10px; font: 800 1.8rem/1.2 var(--titulo); }
+.bienvenida { position: absolute; left: 50%; top: 18px; transform: translateX(-50%); white-space: nowrap; border-radius: 10px; padding: .45rem 1rem; }
+
+/* Jefes, marcador y flechas. */
+.hud-enemigos { position: absolute; inset: 0; }
+.marcador-fase { position: absolute; right: 20px; top: 16px; display: flex; flex-direction: column; align-items: flex-end; background: var(--panel); border: 2px solid var(--piedra); border-radius: 8px; box-shadow: 0 0 0 2px var(--tinta); padding: .35rem .9rem; font: 800 1.1rem/1.2 var(--titulo); text-shadow: none; }
+.marcador-fase b { color: var(--peor); }
+.jefes { position: absolute; left: 50%; top: 12px; transform: translateX(-50%); width: min(540px, 40vw); display: flex; flex-direction: column; align-items: center; gap: .5rem; text-align: center; }
+.jefe { align-self: stretch; }
+.jefe .placa-cuerpo { gap: 4px; padding: 4px 8px 7px; border-width: 3px; box-shadow: 0 0 0 3px var(--tinta), inset 0 2px 0 rgb(255 244 223 / .14), 0 5px 10px rgb(0 0 0 / .4); }
+.jefe em { font-size: 24px; line-height: 28px; }
+.jefe .surco { height: 24px; }
+.placa.jefe .surco .cuanto { font-size: 17px; line-height: 24px; }
+/* Hermana de la del jefe, más discreta: más estrecha y baja. */
+.jefe.rival { align-self: center; width: 70%; min-width: 260px; }
+.jefe.rival .placa-cuerpo { gap: 2px; padding: 3px 6px 5px; border-width: 2px; }
+.jefe.rival em { font-size: 19px; line-height: 22px; }
+.jefe.rival .surco { height: 18px; }
+.placa.jefe.rival .surco .cuanto { font-size: 15px; line-height: 18px; }
+/* Dos o tres rivales: en fila, cada uno con lo justo. */
+.jefes.en-fila { width: max-content; display: grid; grid-auto-flow: column; grid-auto-columns: auto; justify-content: center; align-items: start; }
+/* Arriba alineadas: la égida y los estados cuelgan debajo sin mover su placa respecto a las demás. */
+.jefes.en-fila .rondas.mias { margin-top: 10px; }
+.jefes.en-fila .jefe.rival { align-self: start; width: 190px; min-width: 0; }
+.rondas.mias { margin: 0; padding: 4px 8px; font: 800 17px/1.2 var(--titulo); color: var(--crema); white-space: nowrap; background: var(--panel); border: 2px solid var(--piedra); border-radius: 7px; box-shadow: 0 0 0 2px var(--tinta); }
+.jefe.rival.compacta em { font-size: 18px; line-height: 21px; overflow: hidden; }
+.jefes.en-fila .surco { height: 20px; }
+.jefes.en-fila .surco .cuanto { line-height: 20px; }
+.jefe .estado-rival { height: 28px; }
+.jefe .estado-rival svg { width: 21px; height: 21px; }
+.jefe .estado-rival b { font-size: 16px; }
+.jefe.sin-vida { opacity: .65; }
+.jefe.rival.en-vista .estados-rival { display: none; }
+.jefe.sin-vida .surco .rastro { opacity: 0; }
+.rondas[hidden] { display: none; }
+/* En la línea del nombre, sin caja aparte: el marcador no baja la interfaz. */
+.jefe em .rondas { display: inline-flex; align-items: center; margin: 0 4px; font-size: .85em; white-space: nowrap; }
+.rondas b { color: var(--laton); letter-spacing: 2px; font-size: 1.2em; }
+.flecha-carro { position: absolute; inset: 0; pointer-events: none; will-change: transform; }
+.flecha { position: absolute; left: 50%; top: 50%; transform: translate(-50%, -50%); display: flex; flex-direction: column; align-items: center; gap: 2px; font: 800 14px/1.1 var(--letra); white-space: nowrap; text-shadow: 0 0 3px #000, 0 1px 3px #000; }
+.flecha b { position: relative; display: grid; place-items: center; width: 32px; height: 32px; }
+.flecha b > i:first-child { width: 32px; height: 32px; background: var(--peor); clip-path: polygon(50% 0, 100% 100%, 50% 76%, 0 100%); filter: drop-shadow(0 0 3px #000); }
+/* La de un rival es un solo marcador: una gota de su color que señala, con su forma dentro. */
+.flecha.de-rival b { width: 62px; height: 62px; filter: drop-shadow(0 0 2px #000) drop-shadow(0 0 2px #000); }
+.flecha.de-rival b > i:first-child { position: absolute; inset: 0; width: auto; height: auto; clip-path: polygon(50% 1%, 70% 26%, 77% 34%, 81% 45%, 81% 55%, 77% 66%, 70% 74%, 61% 79%, 50% 81%, 39% 79%, 30% 74%, 23% 66%, 19% 55%, 19% 45%, 23% 34%, 30% 26%); }
+.flecha.de-rival .marca { position: relative; width: 20px; height: 20px; filter: none; background: var(--tinta); }
+.flecha.de-rival .marca-0 { top: -1px; }
+.flecha.rival-0 b > i:first-child { background: #ffb03a; }
+.flecha.rival-1 b > i:first-child { background: #6fd8ff; }
+.flecha.rival-2 b > i:first-child { background: #e39bff; }
+@media (max-width: 1100px) { .ranura { width: 80px; } .ranura .sello { --lado: 68px; } .ranura.basica { width: 76px; } .ranura.basica .sello { --lado: 56px; } .vida { width: 260px; } }
+@media (prefers-reduced-motion: reduce) { .gira { animation: none; } .placa-cuerpo.recibe { animation: recibe-quieto 220ms; } .aviso, .vida .barra .rastro, .surco .rastro { transition: opacity 150ms; } }
+@keyframes recibe-quieto { 0% { filter: brightness(2.4); } }
+
+/* Tamaño de la interfaz en combate (Ajustes): cada bloque crece hacia su esquina. */
+.hud > :is(.vida, .accion, .bienvenida, .aviso, .preparacion, .caido, .escudo-puesto),
+.hud-enemigos > :is(.marcador-fase, .jefes), .hud-arcos > .arco-golpe, .muestra-combate {
+  --z: calc(var(--escala, 1) * var(--combate, .8)); zoom: var(--z);
+}
+/* La muestra de Ajustes ya está dentro de un bloque ampliado. */
+.muestra-combate { --z: calc(var(--escala, 1) * var(--combate, .8)); zoom: var(--combate, .8); }
+/* Ningún texto baja de 11 px en pantalla, por pequeña que se ponga. */
+:is(.hud, .muestra-combate) .ranura kbd, .bienvenida kbd { font-size: max(14px, 11px / var(--z, 1)); }
+.cambio { font-size: max(17px, 11px / var(--z, 1)); }
+.reserva b { font-size: max(16px, 11px / var(--z, 1)); }
+.reserva .sello-numero { font-size: max(18px, 14px / var(--z, 1)); }
+.estados, .bienvenida, .preparacion span { font-size: max(14px, 11px / var(--z, 1)); }
+.hud .jefe em small, .hud .jefe .surco .cuanto { font-size: max(15px, 11px / var(--z, 1)); }
+.hud .jefe.compacta em { font-size: max(15px, 11px / var(--z, 1)); }
+/* Por debajo de cierto tamaño los nombres no caben: quedan los sellos y las teclas. */
+.hud-compacto .ranura .nombre { display: none; }
+.muestra-combate { display: flex; flex-direction: column; align-items: center; gap: .6rem; margin: 0 auto; }
+.muestra-combate .barra { width: 340px; height: 34px; border: 3px solid var(--piedra); border-radius: 8px; }
+.muestra-combate .barra .relleno { width: 72%; }
+.muestra-combate .barra span { font: 800 20px/28px var(--titulo); }
+.hud-grande .hud .bienvenida, .hud-grande .hud-enemigos .jefes { top: 66px; }
+/* Mientras se anuncia la fase, los rótulos de la arena no compiten con el cartel. */
+.hud.de-espectador > :is(.vida, .accion, .escudo-puesto) { visibility: hidden; }
+.hud.con-cartel :is(.barra.muneco, .tallo, .flecha) { visibility: hidden; }

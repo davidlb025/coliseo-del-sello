@@ -1,0 +1,101 @@
+/* «Sellos tallados»: variables, letra y piezas comunes. Ningún color suelto fuera de aquí. */
+@font-face { font-family: Grenze; font-weight: 500 900; font-display: swap; src: url('./fuentes/grenze-latin.woff2') format('woff2'); unicode-range: U+0000-00FF, U+0131, U+0152-0153, U+02C6, U+02DA, U+02DC, U+2000-206F, U+20AC, U+2122, U+2191, U+2193, U+2212, U+2215; }
+@font-face { font-family: Grenze; font-weight: 500 900; font-display: swap; src: url('./fuentes/grenze-latin-ext.woff2') format('woff2'); unicode-range: U+0100-02BA, U+1E00-1E9F, U+20A0-20AB; }
+@font-face { font-family: Atkinson; font-weight: 200 800; font-display: swap; src: url('./fuentes/atkinson-hyperlegible-next-latin.woff2') format('woff2'); unicode-range: U+0000-00FF, U+0131, U+0152-0153, U+02C6, U+02DA, U+02DC, U+2000-206F, U+20AC, U+2122, U+2191, U+2193, U+2212, U+2215; }
+@font-face { font-family: Atkinson; font-weight: 200 800; font-display: swap; src: url('./fuentes/atkinson-hyperlegible-next-latin-ext.woff2') format('woff2'); unicode-range: U+0100-02BA, U+1E00-1E9F, U+20A0-20AB; }
+
+:root {
+  --noche: #1a1430; --panel: #251b42; --panel-hondo: #120c24; --panel-claro: #35285c; --tinta: #0d081c;
+  --piedra: #a87f68; --piedra-clara: #c9a08a; --piedra-honda: #6d4f45;
+  --arena: #e0a266; --laton: #e9b65a; --crema: #fff4df; --sello: #78e7bb;
+  --fuego: #ff7a59; --agua: #5cc0ff; --aire: #8ff0c8; --tierra: #e8b352; --general: #c9b8ff;
+  --mejor: #78e7bb; --peor: #ff8f7a;
+  --titulo: Grenze, Georgia, serif; --letra: Atkinson, system-ui, sans-serif;
+  --salida: cubic-bezier(.22, 1, .36, 1);
+  /* Nombres antiguos: se quitan cuando ninguna hoja los use. */
+  --noche2: var(--panel-claro); --hondo: var(--panel-hondo); --texto: var(--crema); --menta: var(--sello); --crema2: #fffbf3;
+  font: 400 16px/1.4 var(--letra); color: var(--crema); color-scheme: dark;
+  scrollbar-color: var(--piedra) var(--panel-hondo); accent-color: var(--sello);
+}
+::selection { background: var(--laton); color: var(--tinta); }
+h1, h2, h3 { font-family: var(--titulo); font-weight: 800; margin: 0; line-height: 1.05; text-wrap: balance; }
+h1 { font-size: 2rem; } h2 { font-size: 1.75rem; } h3 { font-size: 1.3rem; }
+.fuego { --elemento: var(--fuego); --acento: #fff2a6; --acento2: #ffc24a; }
+.agua { --elemento: var(--agua); --acento: var(--crema); --acento2: #c8f2ff; }
+.aire { --elemento: var(--aire); --acento: #fff; --acento2: #ffd86b; }
+.tierra { --elemento: var(--tierra); --acento: #ffe9ad; --acento2: #b4d672; }
+.neutro { --elemento: var(--general); --acento: #fff; --acento2: #ffe9a8; } .libre, .lisa, .todos, .todas { --elemento: var(--piedra-clara); }
+
+/* Panel de piedra: canto grueso facetado, con la luz arriba y la sombra abajo. */
+.panel, .preparar[data-diseno=lado] main, .ajustes > div, .pausa > div:not(.abandono) { border: 22px solid transparent; color: var(--crema); border-image: url("data:image/svg+xml,%3Csvg xmlns='http://www.w3.org/2000/svg' width='96' height='96'%3E%3Cpath fill='%23a87f68' d='M18 2h60l16 16v60L78 94H18L2 78V18Z' stroke='%230d081c' stroke-width='3'/%3E%3Cpath fill='%23d3ab92' d='M18 3h60l15 15-9 2-10-8H22l-10 8-9-2Z'/%3E%3Cpath fill='%23b88e75' d='M34 4l14 9 16-9Z'/%3E%3Cpath fill='%23e2bfa6' d='M50 4l14 8 10-8Z'/%3E%3Cpath fill='%238d6656' d='M3 18l9 2v56l-9 2Z'/%3E%3Cpath fill='%238d6656' d='M93 18l-9 2v56l9 2Z'/%3E%3Cpath fill='%23a87f68' d='M3 40l9 8-9 10ZM93 34l-9 12 9 6Z'/%3E%3Cpath fill='%235f433b' d='M3 78l9-2 10 8h52l10-8 9 2-15 15H18Z'/%3E%3Cpath fill='%2376554a' d='M32 93l14-9 12 9Z'/%3E%3Cpath fill='%23251b42' d='M25 14h46l11 11v46L71 82H25L14 71V25Z' stroke='%230d081c' stroke-width='3'/%3E%3Cpath fill='%232c214c' d='M26 16h30L34 40 16 30v-4Z'/%3E%3Cpath fill='%232a1f49' d='M56 16h14l10 10v20L52 30Z'/%3E%3Cpath fill='%2320173a' d='M80 60v10L70 80H44l22-26Z'/%3E%3Cpath fill='%23221939' d='M16 54l24 26H26L16 70Z'/%3E%3Cpath fill='%23e9b65a' d='m12 7 6 6-6 6-6-6ZM84 7l6 6-6 6-6-6ZM12 77l6 6-6 6-6-6ZM84 77l6 6-6 6-6-6Z' stroke='%230d081c' stroke-width='1.5'/%3E%3C/svg%3E") 30 fill / 28px stretch; }
+
+/* Botones: losas con canto. El verde del Sello, solo para la acción principal y lo elegido. */
+button {
+  font: 700 1rem/1.2 var(--letra); color: var(--crema); cursor: pointer; padding: .5rem 1rem;
+  background: var(--panel-claro); border: 2px solid var(--piedra); border-bottom-width: 5px; border-radius: 7px;
+  transition: transform 120ms var(--salida);
+}
+button:hover:not(:disabled) { border-color: var(--crema); transform: translateY(-1px); }
+button:active:not(:disabled) { transform: translateY(2px); }
+button:focus-visible, .con-mando :focus { outline: 3px solid var(--crema); outline-offset: 3px; }
+button:disabled { opacity: .5; cursor: default; }
+button.principal { font: 800 1.35rem/1 var(--titulo); padding: .55rem 1.5rem .6rem; color: var(--tinta); background: var(--sello); border-color: color-mix(in srgb, var(--sello) 45%, var(--tinta)); }
+button.principal:hover:not(:disabled) { border-color: var(--crema); }
+kbd { font: 700 .875rem/1 var(--letra); color: var(--tinta); background: var(--crema); border: 1px solid var(--tinta); border-bottom-width: 3px; border-radius: 4px; padding: 2px 6px; text-shadow: none; }
+.nota { font-size: .9rem; color: color-mix(in srgb, var(--crema) 80%, var(--panel)); }
+
+/* Pestañas: placas; la activa, de latón con su punta. */
+.pestanas { display: flex; flex-wrap: wrap; justify-content: center; gap: .4rem; }
+.pestanas button { position: relative; font: 800 1.1rem/1 var(--titulo); padding: .5rem .9rem; }
+.pestanas button[aria-current], .pestanas button[aria-pressed=true] { background: var(--laton); border-color: color-mix(in srgb, var(--laton) 50%, var(--tinta)); color: var(--tinta); }
+.pestanas button[aria-current]::after { content: ''; position: absolute; left: 50%; bottom: -11px; margin-left: -7px; border: 7px solid transparent; border-bottom: 0; border-top-color: color-mix(in srgb, var(--laton) 50%, var(--tinta)); }
+.punto { display: inline-block; width: 9px; height: 9px; margin-left: 6px; transform: rotate(45deg); background: var(--sello); border: 1px solid var(--tinta); }
+
+/* Armazón: el escenario a pantalla completa y, encima, cabecera, panel y pie. */
+.preparar { position: relative; height: 100%; display: grid; grid-template-rows: auto minmax(0, 1fr) auto; isolation: isolate; }
+.escena { position: absolute; inset: 0; z-index: -1; overflow: hidden; background: var(--noche); }
+.escena canvas { display: block; width: 100%; height: 100%; }
+.hueco-escena { cursor: grab; }
+.preparar > header, .preparar > footer { display: flex; align-items: center; justify-content: space-between; gap: 1rem; padding: .7rem 1.2rem; }
+.preparar > header { background: linear-gradient(rgb(13 8 28 / .92), rgb(13 8 28 / .62)); border-bottom: 3px solid var(--piedra); }
+.preparar > footer { background: linear-gradient(rgb(13 8 28 / .62), rgb(13 8 28 / .92)); border-top: 3px solid var(--piedra); }
+.preparar h1 { font-size: 1.75rem; color: var(--laton); white-space: nowrap; }
+.cuerpo { display: flex; min-height: 0; }
+.hueco-escena { flex: 1; min-width: 0; }
+.preparar main { flex: 1; min-width: 0; min-height: 0; overflow: auto; display: flex; flex-direction: column; gap: .8rem; padding: 1rem 1.2rem; }
+.preparar[data-diseno=lado] main { flex: 0 0 min(56%, 60rem); margin: .6rem .8rem .6rem 0; padding: .3rem .4rem; }
+.preparar[data-diseno=completo] main { background: var(--noche); }
+@media (max-width: 1100px) {
+  .preparar h1 { display: none; }
+  .preparar[data-diseno=lado] main { flex-basis: 62%; }
+}
+@media (prefers-reduced-motion: reduce) { button { transition: none; } button:hover:not(:disabled), button:active:not(:disabled) { transform: none; } }
+
+/* La interfaz crece con la pantalla (×1,4 a 1080p respecto a 720p). El mundo 3D y lo anclado a él, no:
+   por eso se amplía cada bloque y no la raíz. Quien añada una pantalla, la suma aquí. */
+@media (min-width: 1440px) and (min-height: 810px) { :root { --escala: 1.15; } }
+@media (min-width: 1600px) and (min-height: 900px) { :root { --escala: 1.25; } }
+@media (min-width: 1850px) and (min-height: 1000px) { :root { --escala: 1.4; } }
+.preparar > :is(header, footer, .cuerpo) > main, .preparar > :is(header, footer),
+.ajustes > div, .pausa > div:not(.abandono), .capa > .marco, .eleccion > :not(.decorado),
+.menu > :is(header, footer, .puertas) { zoom: var(--escala, 1); }
+.cifra { font-size: calc(30px * var(--escala, 1)); }
+.hud .flecha { font-size: calc(14px * var(--escala, 1)); }
+
+/* La columna del mago en Atuendo (parte del ancho) y, dentro de ella, la franja de las ranuras. */
+.preparar { --mago-columna: .36; --mago-franja: 136px; }
+/* Personaje y Báculo dan al mago el mismo hueco que Atuendo (esa columna menos esa franja), para que no cambie de tamaño ni de sitio entre pestañas. El hueco no lleva zoom y
+   esas medidas sí. En ventanas pequeñas la columna de Atuendo es tan estrecha que el mago se quedaría en nada:
+   ahí cada pantalla usa la suya y la cámara viaja. */
+@media (min-width: 1200px) and (min-height: 681px) {
+  .preparar[data-diseno=lado] > .cuerpo > .hueco-escena {
+    flex: none;
+    width: calc(100% * var(--mago-columna) - (var(--mago-columna) * 1.2rem + var(--mago-franja)) * var(--escala, 1));
+    margin: calc(.4rem * var(--escala, 1)) auto calc(.4rem * var(--escala, 1)) calc((.6rem + var(--mago-franja)) * var(--escala, 1));
+  }
+}
+
+/* Con ratón, ningún marco de foco, aunque el juego haya enfocado un botón para el teclado. */
+.con-raton :focus, .con-raton :focus-visible { outline-color: transparent !important; }
+.con-raton button.puerta:focus-visible:not(:hover) { transform: none; }
+.con-raton .puerta:focus-visible:not(:hover) .filo { stroke: transparent; }

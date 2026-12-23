@@ -1,0 +1,42 @@
+# Dependencias y compilados: se generan con «npm install» y «npm run servidor»
+node_modules/
+dist/
+
+# Documentación, normas de trabajo y referencias
+/docs/
+/referencias/
+/AGENTS.md
+/CLAUDE.md
+/README.md
+/.claude/
+# Las licencias de las fuentes (src/ui/fuentes/OFL-*.txt) sí se suben: lo exige su licencia.
+
+# Pruebas
+*.test.ts
+/servidor/robots.ts
+/servidor/carga-robots.mjs
+/src/red/falso.ts
+/src/sim/pruebas.ts
+/src/render/miniaturas/huellas.json
+
+# Páginas de muestra, mediciones y herramientas de desarrollo
+/src/render/demo/
+/src/ui/muestra/
+/src/sim/medir/
+/src/sonido/herramientas/
+
+# Secretos y configuración personal
+.env
+.env.*
+*.pem
+*.key
+
+# Restos del sistema y de los editores
+*.log
+*.local
+coverage/
+.vscode/
+.idea/
+.DS_Store
+Thumbs.db
+desktop.ini

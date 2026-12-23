@@ -1,0 +1,77 @@
+/* La sala: el código arriba, los magos en el centro con su placa debajo, y abajo tus cosas y el Listo. */
+.online > .sala { width: 100%; height: 100%; min-height: 0; display: grid; grid-template-rows: auto minmax(0, 1fr) auto; grid-template-columns: minmax(0, 1fr); position: relative; text-align: center; }
+.sala [hidden] { display: none !important; }
+.sala p { margin: 0; }
+
+.sala-arriba { display: flex; align-items: flex-start; justify-content: space-between; gap: 1rem; padding: .6rem 1.2rem; background: linear-gradient(rgb(13 8 28 / .9), rgb(13 8 28 / .5)); border-bottom: 3px solid var(--piedra); zoom: var(--escala, 1); }
+.sala-arriba h2 { font-size: 1.75rem; color: var(--laton); align-self: center; }
+.sala .invitacion { position: relative; display: flex; flex-direction: column; align-items: center; gap: .15rem; }
+.sala .invitacion .codigo { font: 800 2.4rem/1 var(--titulo); letter-spacing: .22em; }
+.sala .poco { gap: .5rem; font-size: .9rem; }
+.sala .enlace-suave { background: none; border: 0; padding: .1rem .3rem; text-decoration: underline; font-size: .9rem; }
+.sala .caja-enlace { position: absolute; top: 100%; z-index: 2; width: min(32rem, 90vw); display: flex; flex-direction: column; gap: .4rem; background: var(--panel); border: 2px solid var(--piedra); border-radius: 8px; padding: .6rem .8rem; }
+.sala .caja-enlace input { font: 700 .95rem/1.3 var(--letra); text-align: center; width: 100%; box-sizing: border-box; }
+.sala .rapida { align-self: center; font: 800 1.4rem var(--titulo); }
+.sala-arriba .plazas { align-self: center; justify-content: flex-end; }
+.sala-arriba .plazas button { padding: .3rem .4rem; }
+
+.sala-centro { display: flex; flex-direction: column; min-height: 0; padding: .3rem 1.2rem .5rem; }
+.sala-centro .fallo { align-self: center; background: var(--panel); }
+.sala-centro .hueco-duelo { flex: 1; min-height: 0; }
+.sala-aviso { min-height: 1.4em; font-weight: 700; text-shadow: 0 0 5px #000, 0 1px 3px #000; }
+/* Cuatro columnas fijas: al entrar alguien nadie cambia de sitio. Con la arena puesta, cada una va bajo su sello. */
+.sala-centro { position: relative; }
+.sala-placas { list-style: none; margin: 0; padding: 0; display: flex; justify-content: center; align-items: stretch; gap: .6rem; min-height: calc(5.6rem * var(--escala, 1)); }
+.sala-placas li { width: min(13rem * var(--escala, 1), 23%); display: flex; flex-direction: column; }
+.sala-placas li.anclada { position: absolute; translate: -50% 0; }
+.placa-sala { flex: 1; display: flex; flex-direction: column; align-items: center; justify-content: center; gap: .1rem; padding: .3rem .5rem; min-width: 0; background: var(--panel); border: 2px solid var(--piedra); border-radius: 8px; box-shadow: 0 0 0 2px var(--tinta); zoom: var(--escala, 1); }
+.sala-placas b { max-width: 100%; display: flex; justify-content: center; gap: .3em; white-space: nowrap; font: 800 1.15rem/1.2 var(--titulo); }
+/* Si no cabe, se recorta el nombre: «(tú)» se ve siempre. */
+.sala-placas b span:first-child { min-width: 0; overflow: hidden; text-overflow: ellipsis; }
+.sala-placas .tu { flex: none; }
+.sala-placas small { font-size: .875rem; min-height: 1.2em; color: var(--laton); }
+.sala-placas .estado { display: flex; gap: .35rem; font-weight: 700; }
+.sala-placas i { font-style: normal; }
+.sala-placas li[data-estado=listo] .placa-sala { border-color: var(--sello); }
+.sala-placas li[data-estado=listo] .estado { color: var(--sello); }
+.sala-placas li[data-estado=sin-conexion] .placa-sala { border-color: var(--peor); }
+.sala-placas li[data-estado=sin-conexion] .estado { color: var(--peor); }
+.sala-placas li[data-estado=cambiando] .placa-sala { border-style: dashed; }
+.sala-placas li[data-estado=vacio] .placa-sala { background: rgb(18 12 36 / .7); border: 2px dashed var(--piedra-honda); box-shadow: none; }
+
+.sala-abajo { display: flex; align-items: flex-end; justify-content: space-between; gap: 1rem; padding: .6rem 1.2rem; background: linear-gradient(rgb(13 8 28 / .55), rgb(13 8 28 / .92)); border-top: 3px solid var(--piedra); zoom: var(--escala, 1); }
+.sala .tus-cosas { display: flex; gap: .5rem; }
+.sala .cosa { display: flex; flex-direction: column; align-items: center; gap: .2rem; min-width: 6.2rem; padding: .35rem .5rem; }
+.sala .cosa .mini, .sala .cosa .sellos { height: 3.6rem; display: flex; align-items: center; justify-content: center; }
+.sala .cosa img { height: 3.6rem; width: 3.6rem; object-fit: contain; }
+.sala .cosa .sello { --lado: 30px; }
+.sala button[aria-disabled=true] { opacity: .5; cursor: default; }
+.sala button[aria-disabled=true]:is(:hover, :active) { transform: none; }
+.sala .cosa .sellos { display: grid; grid-template-columns: repeat(2, auto); gap: 2px; align-content: center; }
+.sala .marcha { display: flex; flex-direction: column; align-items: flex-end; gap: .35rem; text-align: right; min-width: 0; }
+.sala .porque { font-weight: 700; max-width: 26rem; }
+.sala button.listo { font: 800 1.9rem/1 var(--titulo); padding: .7rem 2.6rem .8rem; }
+.sala button.listo:not(.principal) { font-size: 1.15rem; padding: .7rem 1.2rem; }
+.sala button.empezar { font: 800 1.35rem/1 var(--titulo); padding: .7rem 1.8rem; }
+.sala button.empezar.principal { font-size: 1.9rem; }
+.sala button.salir { font-size: .9rem; padding: .25rem .7rem; background: none; border-width: 2px; }
+.sala .seguro { flex-direction: row; }
+
+/* Celebrando: los magos a la izquierda del panel, sin las placas de la sala. */
+.sala.celebrando .sala-centro { padding-right: calc(min(30rem * var(--escala, 1), 46vw) + 2rem); }
+.sala.celebrando :is(.sala-placas, .sala-aviso) { visibility: hidden; }
+.sala-resultado { position: absolute; inset: 0; z-index: 3; display: grid; justify-items: end; align-items: center; padding: 0 1.2rem; }
+.online .sala-resultado .marco { display: flex; flex-direction: column; align-items: center; gap: .6rem; width: min(30rem, 46vw); zoom: var(--escala, 1); }
+
+@media (max-width: 1100px) {
+  .sala-arriba h2 { display: none; }
+  .sala .cosa { min-width: 0; padding: .3rem; }
+  .sala .cosa .mini, .sala .cosa .sellos, .sala .cosa img { height: 2.8rem; }
+  .sala .cosa img { width: 2.8rem; }
+  .sala .cosa .sello { --lado: 21px; }
+  .sala button.listo { font-size: 1.6rem; padding-inline: 1.6rem; }
+  .sala .porque { max-width: 18rem; }
+  .placa-sala { padding-inline: .25rem; }
+  .sala-placas b { font-size: 1.05rem; }
+  .sala-placas .invitar { padding-inline: .5rem; }
+}
