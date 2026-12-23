@@ -98,7 +98,7 @@ Todos se pueden cambiar en Ajustes.
 
 ## 🛠️ Puesta en marcha
 
-Con [Node.js](https://nodejs.org) instalado y el permiso del autor (mira la licencia):
+Descárgalo y juega gratis. Solo necesitas [Node.js](https://nodejs.org):
 
 ```bash
 npm install
@@ -113,6 +113,6 @@ Después abre <http://localhost:8787>. Para jugar con otros ordenadores de tu re
 
 Copyright © 2026 **David López Borrego**. Todos los derechos reservados.
 
-Puedes ver el código, pero no copiarlo, modificarlo ni distribuirlo sin permiso. Los detalles están en [LICENSE](LICENSE).
+**Puedes descargarlo y jugar gratis**, para uso personal. No puedes modificarlo, distribuirlo ni usar su código en otros proyectos sin permiso. Los detalles están en [LICENSE](LICENSE).
 
 <p align="center"><b>¿Te atreves a pisar la arena?</b></p>
