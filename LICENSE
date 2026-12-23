@@ -1,0 +1,21 @@
+Coliseo del Sello
+Copyright © 2026 David López Borrego. Todos los derechos reservados.
+
+Este repositorio se publica únicamente para que pueda verse. Salvo lo que
+permitan la ley y las condiciones de GitHub, no se autoriza a copiar, modificar,
+distribuir, publicar, vender ni usar en otros proyectos, total o parcialmente,
+el código, los modelos, las imágenes, los sonidos, los textos o el diseño de
+este juego sin el permiso previo y por escrito de su autor.
+
+EL CONTENIDO SE OFRECE «TAL CUAL», SIN GARANTÍA DE NINGÚN TIPO. EL AUTOR NO
+RESPONDE DE LOS DAÑOS QUE PUDIERA CAUSAR SU USO.
+
+Material de terceros
+--------------------
+Lo anterior no se aplica al material de terceros, que conserva su propia
+licencia:
+
+- Fuentes Grenze y Atkinson Hyperlegible Next: SIL Open Font License 1.1. Sus
+  textos están en src/ui/fuentes/.
+- Las bibliotecas que se instalan con npm (three, ws y las herramientas de
+  desarrollo), cada una con la suya.
