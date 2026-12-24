@@ -8,7 +8,9 @@
     "build": "tsc --noEmit && vite build",
     "test": "vitest run",
     "medir": "node src/sim/medir/medir.mjs",
-    "servidor": "vite build && vite build --ssr servidor/principal.ts --outDir node_modules/.cache/servidor && node node_modules/.cache/servidor/principal.js",
+    "compilar": "vite build && vite build --ssr servidor/principal.ts --outDir node_modules/.cache/servidor",
+    "start": "node node_modules/.cache/servidor/principal.js",
+    "servidor": "npm run compilar && node node_modules/.cache/servidor/principal.js",
     "servidor:red": "npm run servidor -- --red"
   },
   "dependencies": {

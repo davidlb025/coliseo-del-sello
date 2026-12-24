@@ -113,12 +113,15 @@ export type CodigoError =
   | 'servidor-apagado' | 'version' | 'conexion-perdida' | 'servidor-lleno'
   | 'codigo-no-valido' | 'sala-llena' | 'sala-en-combate' | 'demasiados-intentos'
   | 'nombre' | 'equipo' | 'sala-cerrada' | 'otra-pestana' | 'rival-no-llego' | 'no-estabas-listo' | 'rival-no-se-preparo'
-  | 'empezo-sin-ti' | 'sitio-perdido' | 'sitio-perdido-rapida' | 'combate-perdido';
+  | 'empezo-sin-ti' | 'sitio-perdido' | 'sitio-perdido-rapida' | 'combate-perdido' | 'servidor-reiniciado';
 
 export interface ErrorRed { codigo: CodigoError; /** Texto listo para enseñar, en español. */ mensaje: string }
 
-/** Desde dónde se puede entrar en este servidor. Sin `red`, solo desde este ordenador. */
-export interface Acceso { red: boolean; direcciones: string[] }
+/**
+ * Desde dónde se puede entrar en este servidor. `publico`: está alojado, se invita con la dirección de la propia
+ * página y `direcciones` va vacía. Si no, sin `red` solo se entra desde este ordenador.
+ */
+export interface Acceso { red: boolean; direcciones: string[]; publico: boolean }
 
 export interface EstadoRed {
   /** Lo que dice el servidor de sí mismo, o null sin haber hablado con él. */

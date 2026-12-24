@@ -84,6 +84,8 @@ export function crearCliente(opciones: OpcionesCliente = {}): ClienteRed {
   let volviendo: number | null = null;
   /** Lo último que se oyó antes del corte. */
   let mudoDesde = 0;
+  /** El arranque del servidor con el que se hablaba. */
+  let instancia: string | undefined;
   /**
    * Lo que no puede perderse en un corte (lo elegido en un selector, salir de la sala): se repite al volver
    * mientras no conste que llegó, que es cuando vuelve un eco mandado después.
@@ -169,7 +171,9 @@ export function crearCliente(opciones: OpcionesCliente = {}): ClienteRed {
 
   function recibir(m: DelServidor): void {
     switch (m.t) {
-      case 'bienvenido':
+      case 'bienvenido': {
+        const reiniciado = !!instancia && !!m.servidor && instancia !== m.servidor;
+        instancia = m.servidor;
         estado = { ...estado, acceso: m.acceso ?? null };
         // Saliendo, que la sala ya no esté es lo que se quería.
         if (volviendo !== null && !m.vuelve && !saliendo) {
@@ -177,7 +181,7 @@ export function crearCliente(opciones: OpcionesCliente = {}): ClienteRed {
           // Ya no hay sitio: a la Entrada, diciendo por qué. El 'sala' que manda ahora el servidor no lo borra.
           else {
             ronda = null;
-            fallo(sinSitio(estado.situacion), { en: 'sala' });
+            fallo(reiniciado ? 'servidor-reiniciado' : sinSitio(estado.situacion), { en: 'sala' });
           }
         }
         volviendo = null;
@@ -188,6 +192,7 @@ export function crearCliente(opciones: OpcionesCliente = {}): ClienteRed {
           mandar(pendiente.m);
         }
         return;
+      }
       case 'situacion': {
         if (m.s.en !== 'esperando') {
           saliendo = false;
@@ -206,8 +211,14 @@ export function crearCliente(opciones: OpcionesCliente = {}): ClienteRed {
           soltar();
           return fallo('version', { en: 'desconectado' });
         }
-        if (m.codigo === 'otra-pestana') {
-          // No se reconecta solo: las dos pestañas se echarían sin fin. `conectar()` la recupera.
+        if (m.codigo === 'otra-pestana' || m.codigo === 'servidor-reiniciado') {
+          // No se reconecta solo: con dos pestañas se echarían sin fin (`conectar()` la recupera), y de un
+          // servidor que se apaga no queda nada a lo que volver.
+          if (m.codigo === 'servidor-reiniciado') {
+            guardarFicha(null);
+            pendiente = null;
+            busqueda = null;
+          }
           soltar();
           volviendo = null;
           ronda = null;

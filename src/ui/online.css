@@ -28,7 +28,8 @@
 .duelo-online .mirar-otro { left: 50%; bottom: 3.4rem; transform: translateX(-50%); white-space: nowrap; pointer-events: auto; text-shadow: none; }
 /* El aviso de partida.ts trae su sitio en línea: aquí se le da placa y se sube sobre el botón. */
 .partida > .mirando { width: fit-content; margin-inline: auto; bottom: 6.4rem !important; padding: .35rem .9rem; font-weight: 700; color: var(--crema); background: var(--panel); border: 2px solid var(--piedra); border-radius: 8px; box-shadow: 0 0 0 2px var(--tinta); }
-.duelo-online .cartel-ronda { left: 0; right: 0; top: 26%; text-align: center; text-shadow: 0 0 6px #000, 0 3px 6px #000; }
+/* Arriba, como el del Coliseo: la cuenta no puede quedar bajo «Haz clic para jugar». */
+.duelo-online .cartel-ronda { left: 0; right: 0; top: 11%; text-align: center; text-shadow: 0 0 6px #000, 0 3px 6px #000; }
 .duelo-online .cartel-ronda h2 { font-size: 3rem; color: var(--laton); margin: 0; }
 .duelo-online .cartel-ronda p { font: 800 4.5rem/1 var(--titulo); color: var(--crema); margin: 0; }
 .duelo-online .aviso-red { left: 50%; top: 58%; transform: translateX(-50%); white-space: nowrap; background: var(--panel); border: 2px solid var(--peor); border-radius: 8px; padding: .4rem 1.1rem; font-weight: 700; color: var(--crema); }

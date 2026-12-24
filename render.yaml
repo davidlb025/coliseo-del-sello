@@ -1,0 +1,16 @@
+# Alojamiento en Render, plan gratuito (docs/plan/ONLINE.md §8). El servidor entra en modo público porque
+# Render le da `PORT`.
+services:
+  - type: web
+    name: coliseo-del-sello
+    runtime: node
+    plan: free
+    region: frankfurt
+    # Las dependencias de desarrollo hacen falta para compilar.
+    buildCommand: npm ci --include=dev && npm run compilar
+    # Sin npm por medio, para que el aviso de apagado (SIGTERM) llegue al servidor.
+    startCommand: node node_modules/.cache/servidor/principal.js
+    healthCheckPath: /salud
+    envVars:
+      - key: NODE_VERSION
+        value: 24.14.1

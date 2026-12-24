@@ -20,5 +20,6 @@ export const MENSAJES: Record<CodigoError, string> = {
   'empezo-sin-ti': 'El combate ha empezado sin ti: tu arena no estaba montada a tiempo.',
   'sitio-perdido': 'Has estado demasiado tiempo sin conexión y has perdido tu sitio en la sala. Puedes volver a entrar con el código.',
   'sitio-perdido-rapida': 'Has estado demasiado tiempo sin conexión y has perdido tu sitio en la sala.',
+  'servidor-reiniciado': 'El servidor se ha reiniciado y las salas en curso se han perdido. Vuelve a entrar en un momento.',
   'combate-perdido': 'Has estado demasiado tiempo sin conexión y has perdido tu sitio en el combate.',
 };

@@ -4,7 +4,7 @@ import type { Cliente, EstadoRed, Participante, Plazas, Situacion } from '../red
 import { alCambiarDispositivo, dispositivo } from '../entrada/dispositivo';
 import { etiqueta } from '../entrada/nombres';
 import { LARGO_CODIGO, LETRAS_CODIGO } from '../red/protocolo';
-import { limpiarCodigo, PARAMETRO } from './invitacion';
+import { limpiarCodigo, PARAMETRO, textoDeError } from './invitacion';
 import { callar, llamar } from './llamada';
 import { soltarEscenario, tomarEscenario, type Duelo } from '../render/escenario';
 import { guardarNombre, limpiarNombre, nombreGuardado, NOMBRE_MAX } from '../red/nombre';
@@ -445,7 +445,7 @@ export function modoOnline(raiz: HTMLElement, deps: DependenciasOnline, cliente:
       capa.replaceChildren(laSala.raiz);
       pintado = '';
     }
-    laSala.pintar(s, falta || (estado.error?.codigo === 'otra-pestana' ? '' : estado.error?.mensaje ?? ''));
+    laSala.pintar(s, falta || (!estado.error || estado.error.codigo === 'otra-pestana' ? '' : textoDeError(estado.error, location.href)));
     pantalla.classList.add('con-escena');
     escenaDeSala(s);
     if (!siguiendo) seguirSellos();
@@ -554,7 +554,7 @@ export function modoOnline(raiz: HTMLElement, deps: DependenciasOnline, cliente:
     // El título de esa pantalla ya lo dice.
     const dicho = estado.error?.codigo === 'otra-pestana' || estado.error?.codigo === 'sala-en-combate'
       || (invitacion && SIN_SITIO[estado.error?.codigo ?? '']);
-    const fallo = falta || (dicho ? '' : estado.error?.mensaje);
+    const fallo = falta || (dicho || !estado.error ? '' : textoDeError(estado.error, location.href));
     if (fallo) nueva.querySelector('h2')?.after(aviso(fallo));
     capa.replaceChildren(nueva);
     if (campo) capa.querySelector<HTMLInputElement>(`input[name=${campo}]`)?.focus();

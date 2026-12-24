@@ -40,7 +40,8 @@ export type DelCliente =
 
 export type DelServidor =
   /** `ficha` es secreta: sirve para volver al mismo duelo. */
-  | { t: 'bienvenido'; ficha: string; vuelve: boolean; acceso?: Acceso }
+  /** `servidor` cambia en cada arranque: así se sabe que lo que no está se perdió al reiniciar. */
+  | { t: 'bienvenido'; ficha: string; vuelve: boolean; acceso?: Acceso; servidor?: string }
   | { t: 'situacion'; s: Situacion }
   | { t: 'error'; codigo: CodigoError }
   /**

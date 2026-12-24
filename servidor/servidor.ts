@@ -202,6 +202,8 @@ export function crearServidor(opciones: Opciones = {}) {
   const limites = { ...LIMITES, ...opciones.limites };
   const T = { ...TIEMPOS, ...opciones.tiempos };
   const azar = opciones.azar ?? Math.random;
+  /** Cambia en cada arranque. */
+  const instancia = Array.from(crypto.getRandomValues(new Uint8Array(6)), (b) => b.toString(16).padStart(2, '0')).join('');
   const nuevaFicha = opciones.ficha
     ?? (() => Array.from(crypto.getRandomValues(new Uint8Array(24)), (b) => b.toString(16).padStart(2, '0')).join(''));
   const sesiones = new Map<string, Jugador>();
@@ -791,7 +793,7 @@ export function crearServidor(opciones: Opciones = {}) {
           Object.assign(jugador, { enviar, cerrar: cortar, dicho: '', ultimaSeq: 0, ack: 0, entradas: [], montado: false, listo: false, editando: false });
           // En el duelo, volver no le pone los 20 s a cero: le siguen contando hasta que tenga la arena montada.
           if (jugador.sala?.fase !== 'duelo') jugador.espera = T.espera;
-          decir(jugador, { t: 'bienvenido', ficha: jugador.ficha, vuelve: !!jugador.sala, acceso: opciones.acceso });
+          decir(jugador, { t: 'bienvenido', ficha: jugador.ficha, vuelve: !!jugador.sala, acceso: opciones.acceso, servidor: instancia });
           const sala = jugador.sala;
           if (sala?.fase === 'duelo' || sala?.fase === 'presentacion') contarRonda(sala, jugador);
           if (sala?.fase === 'esperando') revisarSala(sala);
@@ -1089,6 +1091,10 @@ export function crearServidor(opciones: Opciones = {}) {
   return {
     conectar,
     paso,
+    /** El proceso se va a apagar: se le dice a quien esté. */
+    avisarCierre() {
+      for (const j of sesiones.values()) error(j, 'servidor-reiniciado');
+    },
     cola,
     get salas() { return salas.size; },
     get direcciones() { return direcciones.size; },

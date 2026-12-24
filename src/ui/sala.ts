@@ -210,9 +210,11 @@ export function crearSala(config: ConfigSala): Sala {
   const como = h('p', { class: 'como', hidden: true });
   const botonComo = boton('¿Cómo?', () => ayudar(Boolean(como.hidden)), { class: 'enlace-suave', 'aria-expanded': 'false' });
   const cajaEnlace = h('div', { class: 'caja-enlace', hidden: true }, como, enlace);
+  // En internet no hay nada que explicar: si no se puede copiar, solo se enseña el enlace.
+  let enInternet = false;
   function ayudar(si: boolean): void {
     ocultar(cajaEnlace, !si);
-    ocultar(como, !si);
+    ocultar(como, !si || enInternet);
     botonComo.setAttribute('aria-expanded', String(si));
   }
   const invitacion = h('div', { class: 'invitacion' },
@@ -356,8 +358,11 @@ export function crearSala(config: ConfigSala): Sala {
       poner(codigo, nuevo.codigo);
       const e = enlaceDeSala(nuevo.codigo, location.href, config.acceso());
       if (enlace.value !== e.url) enlace.value = e.url;
-      poner(alcance, e.alcance === 'red' ? 'Para quien esté en tu wifi.' : 'Solo en este ordenador.');
-      poner(como, e.alcance === 'red'
+      enInternet = e.alcance === 'internet';
+      ocultar(alcance, enInternet);
+      ocultar(botonComo, enInternet);
+      poner(alcance, enInternet ? '' : e.alcance === 'red' ? 'Para quien esté en tu wifi.' : 'Solo en este ordenador.');
+      poner(como, enInternet ? '' : e.alcance === 'red'
         ? `Manda el enlace a quien esté en tu misma red.${e.otras.length ? ` Si no le abre, prueba con: ${e.otras.join(' · ')}` : ''}`
         : 'Para jugar en la red de casa, cierra el servidor y ábrelo con «npm run servidor:red».');
     }
