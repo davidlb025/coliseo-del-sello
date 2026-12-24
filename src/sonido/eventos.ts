@@ -45,10 +45,18 @@ export function respaldo(clave: Clave): Clave | undefined {
   if (momento === 'archimago' || momento === 'archimaga') return 'muerte';
 }
 
+/** Los botones apenas se notan: 14 dB por debajo del resto de la interfaz. En combate, 8. */
+const BOTON = 0.2;
+const EN_COMBATE = 0.4;
+const FLOJOS: Partial<Record<Clave, number>> = {
+  'ui:aceptar': BOTON, 'ui:volver': BOTON, 'ui:equipar': BOTON, 'ui:error': BOTON, 'ui:mejora': BOTON, 'ui:devolver': BOTON, 'ui:listo': BOTON,
+  'ui:inventario': EN_COMBATE,
+};
+
 export function interfaz(clave: Clave, intervalo: number): Peticion {
   const p = { clave, grupo: clave, prioridad: 6, intervalo };
   // La cuenta atrás es del combate: va con los efectos y con el eco del Coliseo.
-  return /^ui:(cuenta-|empieza)/.test(clave) ? { ...p, canal: 'efectos', prioridad: 8, nivel: 0.62 } : { ...p, canal: 'interfaz', nivel: 0.53 };
+  return /^ui:(cuenta-|empieza)/.test(clave) ? { ...p, canal: 'efectos', prioridad: 8, nivel: 0.62 } : { ...p, canal: 'interfaz', nivel: 0.53 * (FLOJOS[clave] ?? 1) };
 }
 
 function efecto(
@@ -208,7 +216,7 @@ export function peticiones(estado: EstadoMundo, eventos: Evento[]): Peticion[] {
         pedir(interfaz('ui:inventario', 0.09));
         break;
       case 'fallo':
-        pedir(evento.motivo === 'recarga' ? efecto('recarga', 1, 0.39, 0.85) : interfaz('ui:error', 0.23));
+        pedir(evento.motivo === 'recarga' ? efecto('recarga', 1, 0.39 * EN_COMBATE, 0.85) : interfaz('ui:error', 0.23));
         break;
       case 'fin':
         // El Coliseo pone su propia música; el Online no avisa por otro lado.

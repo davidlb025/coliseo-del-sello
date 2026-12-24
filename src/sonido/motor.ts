@@ -361,7 +361,8 @@ export class Motor implements Sonido {
   }
 
   interfaz(cual: SonidoInterfaz): void {
-    if (!this.grafo) return;
+    // Pasar por encima o mover el foco no suena.
+    if (!this.grafo || cual === 'mover') return;
     this.interfazPendiente = { cual, instante: performance.now() };
     this.reproducirInterfazPendiente();
   }
@@ -376,7 +377,7 @@ export class Motor implements Sonido {
     const clave = `ui:${pendiente.cual}` as const;
     if (this.grafo?.contexto.state !== 'running' || !this.banco.has(clave)) return;
     this.interfazPendiente = undefined;
-    this.solicitar(interfaz(clave, pendiente.cual === 'mover' ? 0.065 : 0.09));
+    this.solicitar(interfaz(clave, 0.09));
   }
 
   pausa(si: boolean): void {
