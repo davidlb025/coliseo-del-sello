@@ -17,6 +17,13 @@
 
 ---
 
+## 🎬 Tráiler
+
+<p align="center">
+  <a href="imagenes/trailer.mp4"><img src="imagenes/trailer.webp" alt="Escenas del tráiler: duelo de magos, dragones y la explosión final" width="100%"></a>
+  <br><b><a href="imagenes/trailer.mp4">▶ Ver el tráiler con sonido</a></b> (1 min 29 s)
+</p>
+
 ## ⚔️ Entra en la arena
 
 Levanta un muro de roca justo antes del impacto. Encierra a tu rival en una burbuja. Suelta un tornado y remátalo con una lanza solar. Aquí no gana quien más pulsa, sino quien mejor combina.
