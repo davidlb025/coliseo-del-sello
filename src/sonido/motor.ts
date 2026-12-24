@@ -1,33 +1,30 @@
-import type { EstadoMundo, EstadoMonstruo, Evento, HechizoId, MonstruoId, Vec3 } from '../contratos';
-import { BASICOS, HECHIZOS, PRACTICA, hechizoPorId } from '../datos/hechizos';
-import { ambientes, aviso, carga, elementoDe, interfaz, MAX_VOCES, peticiones, type Canal, type Peticion } from './eventos';
+import type { EstadoMago, EstadoMundo, EstadoMonstruo, Evento, HechizoId, MonstruoId, Vec3 } from '../contratos';
+import { BASICOS, HECHIZOS, PRACTICA } from '../datos/hechizos';
+import { ambientes, aviso, carga, esOnline, impactoPropio, interfaz, magoJefe, MAX_VOCES, peticiones, respaldo, type Canal, type Peticion } from './eventos';
+import { crearGrafo, reverberacion, suavizar, type Grafo } from './grafo';
 import { vigiaDelSello } from './sello';
 import type { Oyente, Sonido, SonidoInterfaz, Volumenes } from './index';
-import { crearSintetizador, generarMuestra } from './preparacion';
-import { CLAVES_COMUNES, INTERFAZ, type Clave } from './sintesis/banco';
+import { crearSintetizador, generarMuestra, type Muestras } from './preparacion';
+import { base, bytesDe, CLAVES_COMUNES, CLAVES_INTERFAZ, versiones, type Clave } from './sintesis/banco';
+import { claveDe, clavesDe, CONJUROS, tiene } from './sintesis/conjuros';
 import { azar, FRECUENCIA } from './sintesis/dsp';
-import { avisoMonstruoSegundos, CLAVES_MONSTRUOS, claveAviso, claveMonstruo } from './sintesis/jefes';
+import { ATAQUES_DE, avisoMonstruoSegundos, CLAVES_MONSTRUOS, claveAviso, claveMonstruo } from './sintesis/jefes';
 import { Turnos } from './turnos';
 
 const POR_DEFECTO: Volumenes = { general: 0.7, efectos: 1, ambiente: 0.6, interfaz: 0.7, silencio: false };
 const MAX_BUCLES = 7;
 const MAX_ORDINARIAS = MAX_VOCES - 4;
 const MAX_RIVALES = 6;
+/** Sonidos en memoria. Al llegar se sueltan los de hechizos que ya no juegan y no se hacen más tomas de recambio. */
+export const MAX_BYTES = 58_500_000;
 const unidad = (x: number) => Number.isFinite(x) ? Math.min(1, Math.max(0, x)) : 0;
 const distancia = (a: Vec3, b: Vec3) => Math.hypot(a.x - b.x, a.y - b.y, a.z - b.z);
-
-interface Grafo {
-  contexto: AudioContext;
-  principal: GainNode;
-  buses: Record<Canal, GainNode>;
-  mezcla: GainNode;
-  avisos: GainNode;
-}
 
 interface Voz {
   fuente: AudioBufferSourceNode;
   ganancia: GainNode;
   paneo?: StereoPannerNode;
+  envio?: GainNode;
   prioridad: number;
   canal: Canal;
   deteniendose: boolean;
@@ -37,60 +34,53 @@ interface Voz {
 }
 
 interface Activo {
-  muestras?: Float32Array;
+  bytes: number;
+  muestras?: Muestras;
   buffer?: AudioBuffer;
 }
 
-function suavizar(parametro: AudioParam, objetivo: number, ahora: number, constante: number): void {
-  parametro.cancelScheduledValues(ahora);
-  parametro.setTargetAtTime(objetivo, ahora, constante);
+/** Zonas que golpean al acabar su aviso. */
+const ESTALLA = new Set(['fractura-sismica', 'derrumbe-dirigido', 'remolino-de-arrastre', 'lluvia-del-coloso', 'rayo-del-cielo']);
+const hechizoDe = (clave: string) => clave.slice(clave.indexOf(':') + 1);
+const delCompas = (clave: Clave): boolean => CONJUROS.get(hechizoDe(clave))?.bucle?.compas === true;
+const FIJOS = [...new Set([...BASICOS.map(h => h.id), ...PRACTICA.lanzador.secuencia])];
+const FIJAS: ReadonlySet<Clave> = new Set<Clave>(['sala', ...CLAVES_COMUNES, ...FIJOS.flatMap(clavesDe)]);
+function clavesDeEquipo({ id, equipo: e }: EstadoMago): Clave[] {
+  const suyos: string[] = e.inventarios.flat().filter(x => x !== null);
+  const claves: Clave[] = [...suyos, e.ataqueBasico, e.escudoBasico].flatMap(clavesDe);
+  // El Online esconde el equipo de los rivales: puede ser cualquiera. Los bucles, que son lo que más ocupa, se
+  // hacen cuando aparecen: entran fundidos y no se nota el retraso.
+  if (!suyos.length && esOnline(id)) claves.push(...HECHIZOS.flatMap(h => clavesDe(h.id)).filter(k => !k.startsWith('bucle:')));
+  return claves;
 }
-
-function crearGrafo(contexto: AudioContext, volumen: Volumenes): Grafo {
-  const principal = contexto.createGain();
-  const compresor = contexto.createDynamicsCompressor();
-  compresor.threshold.value = -13;
-  compresor.knee.value = 11;
-  compresor.ratio.value = 11;
-  compresor.attack.value = 0.002;
-  compresor.release.value = 0.13;
-  const techo = contexto.createWaveShaper();
-  techo.curve = Float32Array.from({ length: 2049 }, (_, i) =>
-    0.94 * Math.tanh((i / 1024 - 1) / 0.94));
-  principal.connect(compresor);
-  compresor.connect(techo);
-  techo.connect(contexto.destination);
-  principal.gain.value = volumen.silencio ? 0 : volumen.general;
-  const buses = { efectos: contexto.createGain(), ambiente: contexto.createGain(), interfaz: contexto.createGain() };
-  const mezcla = contexto.createGain();
-  const avisos = contexto.createGain();
-  mezcla.gain.value = 1;
-  avisos.gain.value = volumen.efectos;
-  mezcla.connect(principal);
-  avisos.connect(principal);
-  for (const canal of Object.keys(buses) as Canal[]) {
-    buses[canal].gain.value = volumen[canal];
-    buses[canal].connect(mezcla);
-  }
-  return { contexto, principal, buses, mezcla, avisos };
-}
+function primera<T>(cola: Set<T>): T | undefined { for (const x of cola) return x; }
 
 export class Motor implements Sonido {
   private grafo?: Grafo;
   private ajustes = POR_DEFECTO;
   private enPausa = false;
   private banco = new Map<Clave, Activo>();
+  private bytes = 0;
   private bancoMonstruos = new Set<Clave>();
+  /** Lo de los hechizos que se están jugando: tuyos y de los rivales. */
+  private necesarias = new Set<Clave>();
+  private equipos = new Map<string, EstadoMago['equipo']>();
   private pendientes = new Set<Clave>();
-  private preparando?: Promise<void>;
+  private preparando = false;
+  private esperas = new Set<{ faltan: Clave[]; listo: () => void }>();
+  private ultimaVersion = new Map<Clave, Clave>();
   private voces = new Set<Voz>();
-  private bucles = new Map<string, Voz>();
+  private bucles = new Map<string, { voz: Voz; hechizo?: string; pos?: Vec3 }>();
+  private avisos = new Set<number>();
+  private vacios = new Map<number, { restante: number; pos: Vec3 }>();
+  private atrapados = new Set<string>();
+  private armaduras = new Set<string>();
   private avisadas = new Set<number>();
   private ultimos = new Map<string, number>();
   private aleatorio = azar(0x73bc4);
   private publico = 0;
   private sello = vigiaDelSello();
-  private cargaActual?: { id: string; voz?: Voz };
+  private cargaActual?: { id: string; voz: Voz };
   private escudo?: { id: string; pe: number };
   private ultimoBarrido = 0;
   private generacionPartida = 0;
@@ -108,7 +98,7 @@ export class Motor implements Sonido {
   }
 
   private prepararInterfaz(): Promise<void> {
-    return this.encolar(INTERFAZ.map((tipo): Clave => `ui:${tipo}`));
+    return this.encolar(CLAVES_INTERFAZ);
   }
 
   desbloquear(): void {
@@ -131,16 +121,16 @@ export class Motor implements Sonido {
   }
 
   /**
-   * Encola lo que puede sonar en cualquier combate y convierte a trozos lo ya sintetizado: crear los
+   * Encola lo que suena en cualquier combate y convierte a trozos lo ya sintetizado: crear los
    * búferes de golpe, o en el primer fotograma que los pide, paraba el juego.
    */
   private async prepararTodo(): Promise<void> {
-    const lanzamientos = [...BASICOS, ...HECHIZOS].map((h): Clave => `lanzar:${h.id}`);
-    void this.encolar([...CLAVES_COMUNES, ...lanzamientos]).catch(() => {});
+    void this.encolar([...FIJAS, ...this.recambios(FIJAS)]);
     const turnos = new Turnos();
     await turnos.ceder();
+    this.montarSala();
     for (const clave of [...this.banco.keys()]) {
-      this.buffer(clave);
+      if (clave !== 'sala') this.buffer(clave);
       const espera = turnos.revisar();
       if (espera) await espera;
     }
@@ -176,24 +166,110 @@ export class Motor implements Sonido {
   }
 
   preparar(hechizos: HechizoId[], monstruos: readonly MonstruoId[] = []): Promise<void> {
-    const ids = [...BASICOS.map(h => h.id), ...PRACTICA.lanzador.secuencia, ...hechizos];
-    const claves = CLAVES_MONSTRUOS.filter(clave => monstruos.some(tipo => clave.startsWith(`monstruo:${tipo}:`)));
+    const claves: Clave[] = monstruos.flatMap(tipo => [
+      ...CLAVES_MONSTRUOS.filter(clave => clave.startsWith(`monstruo:${tipo}:`)), ...ATAQUES_DE[tipo].flatMap(clavesDe),
+    ]);
     this.seleccionarMonstruos(claves);
-    return this.encolar([...CLAVES_COMUNES, ...ids.filter(id => hechizoPorId(id)).map((id): Clave => `lanzar:${id}`), ...claves]);
+    this.necesarias = new Set(hechizos.flatMap(clavesDe));
+    this.equipos.clear();
+    const bases = CLAVES_COMUNES.filter(clave => clave.startsWith('base:'));
+    const imprescindibles = [...bases, ...this.necesarias, ...claves, ...FIJAS];
+    // Las otras tomas llegan después: con la primera ya se puede jugar.
+    void this.encolar([...imprescindibles, ...this.recambios([...FIJAS, ...this.necesarias, ...claves])], true);
+    return this.esperar(imprescindibles);
+  }
+
+  private recambios(claves: Iterable<Clave>): Clave[] {
+    return [...claves].flatMap(clave => versiones(clave).slice(1));
+  }
+
+  /** Los equipos se leen del combate: el Archimago cambia el suyo a media pelea. */
+  private atenderEquipos({ jugador, magos }: EstadoMundo): void {
+    let nuevas: Clave[] | undefined;
+    for (const m of [jugador, ...magos ?? []]) {
+      if (this.equipos.get(m.id) === m.equipo) continue;
+      this.equipos.set(m.id, m.equipo);
+      const jefe = m.jefe && m.id !== jugador.id ? magoJefe(m.nombre) : undefined;
+      const claves = clavesDeEquipo(m);
+      if (jefe) claves.push(...ATAQUES_DE[jefe].flatMap(clavesDe), `${jefe}:furia`, `${jefe}:muerte`);
+      for (const clave of claves) {
+        if (this.necesarias.has(clave) || FIJAS.has(clave)) continue;
+        this.necesarias.add(clave);
+        (nuevas ??= []).push(clave);
+      }
+    }
+    if (nuevas) {
+      // Lo que más se oye, antes.
+      nuevas.sort((a, b) => Number(!/^(lanzar|impacto):/.test(a)) - Number(!/^(lanzar|impacto):/.test(b)));
+      void this.encolar(this.recambios(nuevas));
+      void this.encolar(nuevas, true);
+    }
+  }
+
+  /** Ha hecho falta y no estaba: pasa a ser lo siguiente que se hace. */
+  private urgir(clave: Clave): void {
+    if (this.banco.has(clave) || primera(this.pendientes) === clave || !clavesDe(hechizoDe(clave)).includes(clave as never)) return;
+    this.necesarias.add(clave);
+    void this.encolar([clave], true);
   }
 
   private seleccionarMonstruos(claves: Clave[]): void {
     const seleccion = new Set(claves);
-    for (const clave of this.bancoMonstruos) if (!seleccion.has(clave)) this.banco.delete(clave);
+    for (const clave of this.bancoMonstruos) if (!seleccion.has(clave)) for (const v of versiones(clave)) this.soltar(v);
     this.bancoMonstruos = seleccion;
   }
 
-  private encolar(claves: Clave[]): Promise<void> {
-    for (const clave of claves) if (!this.banco.has(clave)) this.pendientes.add(clave);
+  private soltar(clave: Clave): void {
+    this.bytes -= this.banco.get(clave)?.bytes ?? 0;
+    this.banco.delete(clave);
+  }
+
+  private haceFalta(clave: Clave): boolean {
+    const k = base(clave);
+    return FIJAS.has(k) || this.necesarias.has(k) || this.bancoMonstruos.has(k);
+  }
+
+  /** Deja sitio para `clave`. Falso si es una toma de recambio y ya no cabe. */
+  private hacerSitio(clave: Clave): boolean {
+    const hasta = MAX_BYTES - bytesDe(clave);
+    if (this.bytes <= hasta) return true;
+    for (const k of [...this.banco.keys()]) {
+      if (this.bytes <= hasta) return true;
+      if (!this.haceFalta(k)) this.soltar(k);
+    }
+    if (clave.includes('~')) return this.bytes <= hasta;
+    for (const k of [...this.banco.keys()].reverse()) {
+      if (this.bytes <= hasta) break;
+      if (k.includes('~')) this.soltar(k);
+    }
+    return true;
+  }
+
+  /** `antes`: se cuela por delante de lo que ya estaba en la cola. */
+  private encolar(claves: Clave[], antes = false): Promise<void> {
+    const nuevas = claves.filter(clave => !this.banco.has(clave));
+    this.pendientes = new Set(antes ? [...nuevas, ...this.pendientes] : [...this.pendientes, ...nuevas]);
     // Sin nada que hacer no se abre otro Worker.
-    if (!this.preparando && !this.pendientes.size) return Promise.resolve();
-    this.preparando ??= this.generar();
-    return this.preparando;
+    if (!this.preparando && this.pendientes.size) {
+      this.preparando = true;
+      void this.generar().catch(() => {});
+    }
+    return this.esperar(claves);
+  }
+
+  /** Se cumple cuando ninguna de estas claves queda en la cola, sin esperar al resto. */
+  private esperar(claves: Clave[]): Promise<void> {
+    const faltan = claves.filter(clave => this.pendientes.has(clave));
+    if (!faltan.length) return Promise.resolve();
+    return new Promise(listo => this.esperas.add({ faltan, listo }));
+  }
+
+  private avisarEsperas(todas = false): void {
+    for (const espera of this.esperas) {
+      if (!todas && espera.faltan.some(clave => this.pendientes.has(clave))) continue;
+      this.esperas.delete(espera);
+      espera.listo();
+    }
   }
 
   private async generar(): Promise<void> {
@@ -203,12 +279,14 @@ export class Motor implements Sonido {
     );
     try {
       await turnos.ceder();
-      for (const clave of this.pendientes) {
-        if (clave.startsWith('monstruo:') && !this.bancoMonstruos.has(clave)) {
+      // La cola puede cambiar de orden mientras tanto: cada vez se toma la primera.
+      for (let clave = primera(this.pendientes); clave; clave = primera(this.pendientes)) {
+        if (!this.haceFalta(clave) || !this.hacerSitio(clave)) {
           this.pendientes.delete(clave);
+          this.avisarEsperas();
           continue;
         }
-        let muestras: Float32Array | undefined;
+        let muestras: Muestras | undefined;
         if (sintetizador) {
           try { muestras = await sintetizador.generar(clave); }
           catch {
@@ -221,17 +299,32 @@ export class Motor implements Sonido {
           if (espera) await espera;
           muestras = await generarMuestra(clave, turnos);
         }
-        if (muestras && (!clave.startsWith('monstruo:') || this.bancoMonstruos.has(clave))) {
-          this.banco.set(clave, { muestras });
-          if (this.grafo) this.buffer(clave);
+        if (muestras && this.haceFalta(clave)) {
+          const bytes = muestras.reduce((suma, canal) => suma + canal.byteLength, 0);
+          this.bytes += bytes;
+          this.banco.set(clave, { muestras, bytes });
+          if (clave === 'sala') this.montarSala();
+          else if (this.grafo) this.buffer(clave);
           if (clave.startsWith('ui:')) this.reproducirInterfazPendiente();
         }
         this.pendientes.delete(clave);
+        this.avisarEsperas();
       }
     } finally {
       sintetizador?.cerrar();
-      this.preparando = undefined;
+      this.preparando = false;
+      this.avisarEsperas(true);
     }
+  }
+
+  private montarSala(): void {
+    const g = this.grafo;
+    const muestras = this.banco.get('sala')?.muestras;
+    if (!g?.sala || !muestras || g.sala.eco.buffer) return;
+    // Con la frecuencia del dispositivo, que es la única que acepta el nodo; a 48 kHz la sala es un pelo menor.
+    const buffer = g.contexto.createBuffer(muestras.length, muestras[0].length, g.contexto.sampleRate);
+    muestras.forEach((canal, i) => buffer.getChannelData(i).set(canal));
+    g.sala.eco.buffer = buffer;
   }
 
   private buffer(clave: Clave): AudioBuffer | undefined {
@@ -239,8 +332,8 @@ export class Motor implements Sonido {
     const contexto = this.grafo?.contexto;
     if (!activo || !contexto) return undefined;
     if (activo.muestras) {
-      const buffer = contexto.createBuffer(1, activo.muestras.length, FRECUENCIA);
-      buffer.getChannelData(0).set(activo.muestras);
+      const buffer = contexto.createBuffer(activo.muestras.length, activo.muestras[0].length, FRECUENCIA);
+      activo.muestras.forEach((canal, i) => buffer.getChannelData(i).set(canal));
       activo.buffer = buffer;
       activo.muestras = undefined;
     }
@@ -257,8 +350,12 @@ export class Motor implements Sonido {
     const ahora = g.contexto.currentTime;
     suavizar(g.principal.gain, v.silencio ? 0 : this.ajustes.general, ahora, 0.012);
     suavizar(g.avisos.gain, this.ajustes.efectos, ahora, 0.012);
+    suavizar(g.delante.gain, this.ajustes.efectos, ahora, 0.012);
     for (const canal of Object.keys(g.buses) as Canal[]) {
       suavizar(g.buses[canal].gain, this.ajustes[canal], ahora, 0.012);
+    }
+    for (const canal of ['efectos', 'ambiente'] as const) {
+      if (g.sala) suavizar(g.sala.entradas[canal].gain, this.ajustes[canal], ahora, 0.012);
     }
     this.ajustarMezcla();
   }
@@ -294,6 +391,10 @@ export class Motor implements Sonido {
     this.jefesActivos = 0;
     this.enPausa = false;
     this.avisadas.clear();
+    this.avisos.clear();
+    this.vacios.clear();
+    this.atrapados.clear();
+    this.armaduras.clear();
     this.aturdidos.clear();
     this.ultimos.clear();
     this.escudo = undefined;
@@ -315,6 +416,7 @@ export class Motor implements Sonido {
   fotograma(estado: EstadoMundo, eventos: Evento[], oyente: Oyente, dt: number): void {
     const g = this.grafo;
     if (!g || this.enPausa || g.contexto.state !== 'running') return;
+    this.atenderEquipos(estado);
     const ahora = g.contexto.currentTime;
     if (ahora - this.ultimoBarrido > 2) {
       this.ultimoBarrido = ahora;
@@ -335,6 +437,17 @@ export class Motor implements Sonido {
       : eventos);
     const zonas = new Map<Peticion, number>();
     const presentes = new Set<number>();
+    const enAviso = new Set<number>();
+    for (const z of estado.zonas) {
+      if (z.fase === 'aviso') enAviso.add(z.id);
+      // Del aviso al golpe no hay evento, solo el cambio de fase.
+      else if (this.avisos.has(z.id)) {
+        if (tiene('brota', z.hechizo)) cola.push({ ...impactoPropio(z.hechizo, z.pos), clave: `brota:${z.hechizo}`, grupo: `brota:${z.id}` });
+        else if (ESTALLA.has(z.hechizo)) cola.push(impactoPropio(z.hechizo, z.pos));
+      }
+    }
+    this.avisos = enAviso;
+    this.pedirEstados(estado, cola);
     for (const z of estado.zonas) {
       if (z.dueno === estado.jugador.id) continue;
       presentes.add(z.id);
@@ -353,7 +466,27 @@ export class Motor implements Sonido {
     this.actualizarCarga(estado);
     this.actualizarEgida(estado, eventos);
     this.actualizarRivales(estado, eventos, muertos, oyente);
-    this.actualizarAmbiente(estado, oyente);
+    this.actualizarAmbiente(estado, eventos, oyente);
+  }
+
+  /** Lo que se nota en el estado y no trae evento: el Vacío que se cierra al parar algo, la burbuja que estalla y la armadura que cae. */
+  private pedirEstados(estado: EstadoMundo, cola: Peticion[]): void {
+    const pedir = (clave: Clave, id: string | number, pos: Vec3, nivel = 0.62) => cola.push({
+      clave, grupo: `${clave}:${id}`, canal: 'efectos', prioridad: 5, nivel, intervalo: 0.1, pos, alcance: 14,
+    });
+    const vacios = new Map<number, { restante: number; pos: Vec3 }>();
+    for (const z of estado.zonas) if (z.hechizo === 'vacio-de-impacto' && z.restante > 0) vacios.set(z.id, { restante: z.restante, pos: z.pos });
+    for (const [id, { restante, pos }] of this.vacios) if (!vacios.has(id) && restante > 0.05) pedir('para:vacio-de-impacto', id, pos, 0.8);
+    this.vacios = vacios;
+    const magos = [estado.jugador, ...estado.magos ?? []];
+    for (const actor of [...magos, ...estado.munecos]) {
+      if (actor.estados.atrapado > 0) this.atrapados.add(actor.id);
+      else if (this.atrapados.delete(actor.id)) pedir('final:prision-de-burbuja', actor.id, actor.pos);
+    }
+    for (const m of magos) {
+      if (m.armadura > 0) this.armaduras.add(m.id);
+      else if (this.armaduras.delete(m.id) && m.pv > 0) pedir('rompe:armado-de-arcilla', m.id, m.pos, 0.7);
+    }
   }
 
   private actualizarMonstruos(monstruos: EstadoMonstruo[], eventos: Evento[], oyente: Oyente): void {
@@ -439,6 +572,7 @@ export class Motor implements Sonido {
       }
       if (preparando && preparando.total > 0 && preparando.restante > 0) {
         const p = carga(preparando.hechizo, preparando.total);
+        if (!p) continue;
         const actual = this.cargasRivales.get(m.id);
         if (actual) {
           actual.restante = preparando.restante;
@@ -453,7 +587,7 @@ export class Motor implements Sonido {
       const anterior = this.egidasRivales.get(m.id);
       if (egida && anterior?.hechizo === egida.hechizo && egida.pe < anterior.pe
         && !eventos.some(e => e.tipo === 'bloqueado' && e.por === egida.hechizo && distancia(m.pos, e.pos) < 3)) {
-        this.solicitar({ clave: 'egida', grupo: 'rival:egida', canal: 'efectos',
+        this.solicitar({ clave: `para:${egida.hechizo}`, grupo: 'rival:egida', canal: 'efectos',
           prioridad: 3, intervalo: 0.11, nivel: 0.39, pos: m.pos, rival: true }, oyente);
       }
       if (egida) this.egidasRivales.set(m.id, { hechizo: egida.hechizo, pe: egida.pe });
@@ -471,8 +605,9 @@ export class Motor implements Sonido {
   private moverVoz(voz: Voz, nivel: number, pos: Vec3, oyente: Oyente, alcance: number, minimo = 0): void {
     if (voz.deteniendose || !this.voces.has(voz)) return;
     const ahora = this.grafo!.contexto.currentTime;
-    const [ganancia, paneo] = this.posicion(nivel, pos, oyente, alcance);
+    const [ganancia, paneo, eco] = this.posicion(nivel, pos, oyente, alcance);
     suavizar(voz.ganancia.gain, Math.max(minimo, ganancia), ahora, 0.042);
+    if (voz.envio) suavizar(voz.envio.gain, eco, ahora, 0.1);
     if (voz.paneo) suavizar(voz.paneo.pan, paneo, ahora, 0.046);
   }
 
@@ -482,19 +617,19 @@ export class Motor implements Sonido {
     const aviso = this.ajustes.efectos > 0 && [...this.avisosJefe.values()].some(a => this.voces.has(a.voz) && !a.voz.deteniendose);
     if (this.mezclaAtenuada === aviso) return;
     this.mezclaAtenuada = aviso;
-    suavizar(g.mezcla.gain, aviso ? 0.18 : 1, g.contexto.currentTime, aviso ? 0.009 : 0.06);
+    suavizar(g.mezcla.gain, aviso ? 0.28 : 1, g.contexto.currentTime, aviso ? 0.009 : 0.06);
   }
 
   private actualizarCarga(estado: EstadoMundo): void {
     const preparando = estado.jugador.preparando;
     if (this.cargaActual && this.cargaActual.id !== preparando?.hechizo) {
-      if (this.cargaActual.voz) this.detener(this.cargaActual.voz, 0.027);
+      this.detener(this.cargaActual.voz, 0.027);
       this.cargaActual = undefined;
     }
-    if (!preparando || this.cargaActual) return;
-    if (preparando.hechizo === 'rayo-de-tormenta' || preparando.hechizo === 'lanza-solar') {
-      this.cargaActual = { id: preparando.hechizo, voz: this.solicitar(carga(preparando.hechizo, preparando.total)) };
-    }
+    const p = preparando && !this.cargaActual && carga(preparando.hechizo, preparando.total);
+    // Si aún no está hecha se reintenta, y entra por donde vaya.
+    const voz = p && this.solicitar({ ...p, inicio: Math.max(0, preparando.total - preparando.restante) * p.ritmo! });
+    if (voz) this.cargaActual = { id: preparando.hechizo, voz };
   }
 
   private actualizarEgida(estado: EstadoMundo, eventos: Evento[]): void {
@@ -502,45 +637,67 @@ export class Motor implements Sonido {
     // La Égida partida pierde PE sin emitir «bloqueado» si deja pasar parte del golpe.
     if (egida && this.escudo?.id === egida.hechizo && egida.pe < this.escudo.pe
       && !eventos.some(e => e.tipo === 'bloqueado' && e.por === egida.hechizo)) {
-      this.solicitar({ clave: 'egida', grupo: 'egida', canal: 'efectos', prioridad: 7, intervalo: 0.11, nivel: 0.62 });
+      this.solicitar({ clave: `para:${egida.hechizo}`, grupo: 'egida', canal: 'efectos', prioridad: 7, intervalo: 0.11, nivel: 0.62 });
     }
     this.escudo = egida ? { id: egida.hechizo, pe: egida.pe } : undefined;
   }
 
-  private actualizarAmbiente(estado: EstadoMundo, oyente: Oyente): void {
+  private actualizarAmbiente(estado: EstadoMundo, eventos: Evento[], oyente: Oyente): void {
     const ambiente = ambientes(estado).map(a => ({ ...a, distancia: distancia(a.pos ?? oyente.pos, oyente.pos) }));
     const objetivos = ambiente.filter(a => a.distancia < 45).sort((a, b) => a.distancia - b.distancia).slice(0, MAX_BUCLES - 1);
-    objetivos.unshift({ id: 'publico', tipo: 'publico', nivel: 0.083 + this.publico * 0.145, distancia: 0, pos: undefined });
+    objetivos.unshift({ id: 'publico', clave: 'bucle:publico', nivel: 0.115 + this.publico * 0.145, distancia: 0 });
     const vivos = new Set(objetivos.map(a => a.id));
-    for (const [id, voz] of this.bucles) {
+    const siguen = new Set(ambiente.map(a => a.id));
+    for (const [id, { voz, hechizo, pos }] of this.bucles) {
       if (vivos.has(id)) continue;
       this.bucles.delete(id);
-      this.detener(voz, 0.085);
+      this.detener(voz, hechizo ? 0.22 : 0.085);
+      // Se ha deshecho solo, sin chocar con nada ni apartarse por haber otros más cerca.
+      if (!hechizo || !pos || siguen.has(id)) continue;
+      if (eventos.some(e => (e.tipo === 'impacto' || e.tipo === 'bloqueado') && e.hechizo === hechizo)) continue;
+      if (tiene('final', hechizo)) {
+        this.solicitar({ clave: `final:${hechizo}`, grupo: `final:${id}`, canal: 'ambiente', prioridad: 2, intervalo: 0, nivel: 0.6, pos, alcance: 12 }, oyente);
+      } else if (hechizo === 'penasco-rodante') this.solicitar(impactoPropio(hechizo, pos), oyente);
     }
     for (const a of objetivos) {
       const previo = this.bucles.get(a.id);
       if (previo) {
-        const [ganancia, paneo] = this.posicion(a.nivel, a.pos, oyente, 12);
+        const [ganancia, paneo, eco] = this.posicion(a.nivel, a.pos, oyente, 12);
+        const { voz } = previo;
         const ahora = this.grafo!.contexto.currentTime;
-        suavizar(previo.ganancia.gain, ganancia, ahora, 0.071);
-        if (previo.paneo) suavizar(previo.paneo.pan, paneo, ahora, 0.046);
+        previo.pos = a.pos && { ...a.pos };
+        suavizar(voz.ganancia.gain, ganancia, ahora, 0.071);
+        if (voz.paneo) suavizar(voz.paneo.pan, paneo, ahora, 0.046);
+        if (voz.envio) suavizar(voz.envio.gain, eco, ahora, 0.1);
+        if (a.ritmo) suavizar(voz.fuente.playbackRate, a.ritmo, ahora, 0.1);
         continue;
       }
       const voz = this.solicitar({
-        clave: `bucle:${a.tipo}`, grupo: a.id, canal: 'ambiente', prioridad: 1,
-        intervalo: 0, nivel: a.nivel, pos: a.pos, alcance: 12,
+        clave: a.clave, grupo: a.id, canal: 'ambiente', prioridad: 1,
+        intervalo: 0, nivel: a.nivel, pos: a.pos, alcance: 12, ritmo: a.ritmo ?? (a.hechizo && CONJUROS.get(a.hechizo)?.bucle?.compas ? 1 : undefined),
       }, oyente, true);
-      if (voz) this.bucles.set(a.id, voz);
+      if (voz) this.bucles.set(a.id, { voz, hechizo: a.hechizo, pos: a.pos && { ...a.pos } });
     }
   }
 
-  private posicion(nivel: number, pos?: Vec3, oyente?: Oyente, alcance = 10): [number, number] {
-    if (!pos || !oyente) return [nivel, 0];
+  /** Volumen, lado y parte que va a la reverberación. */
+  private posicion(nivel: number, pos?: Vec3, oyente?: Oyente, alcance = 10): [number, number, number] {
+    if (!pos || !oyente) return [nivel, 0, reverberacion(0)];
     const d = distancia(pos, oyente.pos);
     const x = pos.x - oyente.pos.x;
     const z = pos.z - oyente.pos.z;
     const lado = -x * Math.cos(oyente.yaw) + z * Math.sin(oyente.yaw);
-    return [nivel / (1 + (d / alcance) ** 1.6), 0.84 * lado / Math.max(2, d)];
+    return [nivel / (1 + (d / alcance) ** 1.6), 0.84 * lado / Math.max(2, d), reverberacion(d)];
+  }
+
+  /** Una de las tomas ya listas, nunca la misma dos veces seguidas si hay otra. */
+  private elegir(clave: Clave): Clave {
+    const listas = versiones(clave).filter(v => this.banco.has(v));
+    if (listas.length < 2) return clave;
+    const nuevas = listas.filter(v => v !== this.ultimaVersion.get(clave));
+    const elegida = nuevas[Math.floor(this.aleatorio() * nuevas.length)];
+    this.ultimaVersion.set(clave, elegida);
+    return elegida;
   }
 
   private solicitar(p: Peticion, oyente?: Oyente, bucle = false): Voz | undefined {
@@ -548,7 +705,7 @@ export class Motor implements Sonido {
     if (!g || g.contexto.state !== 'running') return undefined;
     const ahora = g.contexto.currentTime;
     if (ahora - (this.ultimos.get(p.grupo) ?? -Infinity) < p.intervalo) return undefined;
-    const [nivelEspacial, pan] = this.posicion(p.nivel, p.pos, oyente, p.alcance);
+    const [nivelEspacial, pan, eco] = this.posicion(p.nivel, p.pos, oyente, p.alcance);
     const nivel = p.avisoJefe ? Math.max(1.03, nivelEspacial) : nivelEspacial;
     if (nivel < 0.011) return undefined;
     if (p.rival && [...this.voces].filter(v => v.rival).length >= MAX_RIVALES) return undefined;
@@ -562,8 +719,14 @@ export class Motor implements Sonido {
       if (this.voces.size >= MAX_VOCES && p.prioridad >= 9 && !p.avisoJefe) this.cederVoz(p, oyente);
       return undefined;
     }
-    const buffer = this.buffer(p.clave) ?? (p.clave.startsWith('lanzar:') ? this.buffer(`base:${elementoDe(p.clave.slice(7))}`) : undefined);
-    if (!buffer) return undefined;
+    let buffer = this.buffer(this.elegir(p.clave));
+    if (!buffer) {
+      this.urgir(p.clave);
+      const otra = bucle ? undefined : respaldo(p.clave);
+      buffer = otra && this.buffer(otra);
+      if (!buffer) return undefined;
+      p = { ...p, ritmo: undefined, inicio: undefined };
+    }
     const fuente = g.contexto.createBufferSource();
     const ganancia = g.contexto.createGain();
     const paneo = typeof g.contexto.createStereoPanner === 'function' ? g.contexto.createStereoPanner() : undefined;
@@ -581,21 +744,33 @@ export class Motor implements Sonido {
     } else {
       fuente.connect(ganancia);
     }
-    ganancia.connect(p.avisoJefe ? g.avisos : g.buses[p.canal]);
+    ganancia.connect(p.avisoJefe ? g.avisos : p.delante ? g.delante : g.buses[p.canal]);
+    if (p.delante) {
+      g.aparte.gain.cancelScheduledValues(ahora);
+      g.aparte.gain.setTargetAtTime(0.58, ahora, 0.006);
+      g.aparte.gain.setTargetAtTime(1, ahora + 0.09, 0.07);
+    }
+    if (g.sala && p.canal !== 'interfaz') {
+      voz.envio = g.contexto.createGain();
+      voz.envio.gain.value = eco;
+      ganancia.connect(voz.envio);
+      voz.envio.connect(g.sala.entradas[p.canal]);
+    }
     const liberar = () => {
       this.voces.delete(voz);
       try {
         fuente.disconnect();
         paneo?.disconnect();
         ganancia.disconnect();
+        voz.envio?.disconnect();
       } catch { /* Algunos dispositivos se cierran antes de que llegue el evento. */ }
-      for (const [id, activa] of this.bucles) if (activa === voz) this.bucles.delete(id);
+      for (const [id, activa] of this.bucles) if (activa.voz === voz) this.bucles.delete(id);
       for (const [id, activo] of this.buclesJefe) if (activo.voz === voz) this.buclesJefe.delete(id);
       if (voz.avisoJefe) this.ajustarMezcla();
       try { voz.relevo?.(); } catch { /* El dispositivo puede haberse perdido durante el fundido. */ }
     };
     fuente.onended = liberar;
-    try { fuente.start(ahora, bucle ? this.aleatorio() * buffer.duration : Math.max(0, p.inicio ?? 0)); }
+    try { fuente.start(ahora, bucle && !delCompas(p.clave) ? this.aleatorio() * buffer.duration : Math.max(0, p.inicio ?? 0)); }
     catch {
       liberar();
       return undefined;

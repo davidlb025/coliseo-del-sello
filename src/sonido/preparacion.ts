@@ -1,13 +1,15 @@
-import { prepararComun, type Clave } from './sintesis/banco';
-import { prepararLanzamiento } from './sintesis/hechizos';
+import { preparar, type Clave } from './sintesis/banco';
 import { Turnos } from './turnos';
 
-export async function generarMuestra(clave: Clave, turnos: Turnos): Promise<Float32Array | undefined> {
-  const trabajo = clave.startsWith('lanzar:') ? prepararLanzamiento(clave.slice(7)) : prepararComun(clave);
+/** Un canal, o dos si es estéreo. */
+export type Muestras = Float32Array[];
+
+export async function generarMuestra(clave: Clave, turnos: Turnos): Promise<Muestras | undefined> {
+  const trabajo = preparar(clave);
   if (!trabajo) return undefined;
   let paso = trabajo.next();
   while (!paso.done) {
-    // Los generadores ceden cada 512 muestras. Deja margen para el siguiente bloque.
+    // Se cede entre capas. Deja margen para el siguiente bloque.
     const espera = turnos.revisar();
     if (espera) await espera;
     paso = trabajo.next();
@@ -16,7 +18,7 @@ export async function generarMuestra(clave: Clave, turnos: Turnos): Promise<Floa
 }
 
 interface Sintetizador {
-  generar(clave: Clave): Promise<Float32Array | undefined>;
+  generar(clave: Clave): Promise<Muestras | undefined>;
   cerrar(): void;
 }
 
@@ -38,7 +40,7 @@ export function crearSintetizador(fabrica: () => Worker): Sintetizador | undefin
           rechazar = rechazo;
           if (fallo) error();
           else {
-            worker.onmessage = (evento: MessageEvent<Float32Array | undefined | null>) => {
+            worker.onmessage = (evento: MessageEvent<Muestras | undefined | null>) => {
               if (evento.data === null) error();
               else {
                 rechazar = undefined;

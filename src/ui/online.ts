@@ -17,6 +17,7 @@ import { escenario as coliseoDibujado } from './menuArte';
 import { jugarDuelo, type FabricasPartida } from './partida';
 import { preparacion } from './preparacion';
 import { apura, crearSala, franjaDeSala, sinRival, type Sala } from './sala';
+import { crearCuenta, sonido } from './sonido';
 import './online.css';
 
 type De<E extends Situacion['en']> = Extract<Situacion, { en: E }>;
@@ -481,7 +482,11 @@ export function modoOnline(raiz: HTMLElement, deps: DependenciasOnline, cliente:
       ...(avisos.length ? [h('div', { class: 'aviso-red', role: 'alert' }, ...avisos.map((a) => h('p', {}, a)))] : []));
   }
 
+  const cuenta = crearCuenta();
+
   function pintar(estado: EstadoRed): void {
+    const toca = cuenta(estado.situacion);
+    if (toca) sonido.interfaz(toca);
     // Eligiendo equipo no se pinta nada debajo; si el combate arranca, manda el combate.
     const s = estado.situacion;
     if (s.en !== antes) {

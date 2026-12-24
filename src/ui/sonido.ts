@@ -1,6 +1,7 @@
 /** La única instancia de sonido, para menús y partida, y los sonidos de la interfaz. */
 import { ajustes } from '../entrada/ajustes';
 import { dispositivo } from '../entrada/dispositivo';
+import type { Situacion } from '../red/tipos';
 import { crearSonido, type SonidoInterfaz } from '../sonido';
 
 export const sonido = crearSonido();
@@ -34,6 +35,33 @@ export function crearEncima(): { encima(boton: object, ahora: number): boolean; 
     clic(ahora) {
       libre = ahora + TRAS_CLIC;
     },
+  };
+}
+
+const TAMBORES = { 3: 'cuenta-3', 2: 'cuenta-2', 1: 'cuenta-1' } as const;
+
+/**
+ * La cuenta atrás de cada ronda del Online: qué suena con cada estado que llega. Un golpe por número aunque
+ * se repinte o la conexión vuelva a mitad, y el cuerno solo si se ha visto acabar la cuenta.
+ */
+export function crearCuenta(): (s: Situacion) => SonidoInterfaz | null {
+  let numero = 0;
+  let ultimo = Infinity;
+  return (s) => {
+    if (s.en === 'conectando') return null;
+    if (s.en !== 'duelo' || s.ronda.fase === 'resultado' || s.numero !== numero) ultimo = Infinity;
+    if (s.en !== 'duelo') return null;
+    numero = s.numero;
+    if (s.ronda.fase === 'cartel') {
+      const { quedan } = s.ronda;
+      if (quedan >= ultimo) return null;
+      ultimo = quedan;
+      return TAMBORES[quedan as 1 | 2 | 3] ?? null;
+    }
+    if (s.ronda.fase !== 'jugando') return null;
+    const acabada = ultimo === 1;
+    ultimo = Infinity;
+    return acabada ? 'empieza' : null;
   };
 }
 

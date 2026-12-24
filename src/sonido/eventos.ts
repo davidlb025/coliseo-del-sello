@@ -1,7 +1,8 @@
-import type { EstadoMundo, Evento, Vec3 } from '../contratos';
+import type { EstadoMundo, EstadoZona, Evento, Vec3 } from '../contratos';
 import { hechizoPorId } from '../datos/hechizos';
-import type { Bucle, Clave } from './sintesis/banco';
-import { claveMonstruo } from './sintesis/jefes';
+import type { Clave } from './sintesis/banco';
+import { claveDe, CONJUROS, tiene } from './sintesis/conjuros';
+import { claveMonstruo, type MagoJefe } from './sintesis/jefes';
 
 export type Canal = 'efectos' | 'ambiente' | 'interfaz';
 export interface Peticion {
@@ -18,21 +19,47 @@ export interface Peticion {
   repeticiones?: number;
   rival?: boolean;
   avisoJefe?: boolean;
+  /** Suena por delante de la mezcla y la aparta un instante. */
+  delante?: boolean;
   inicio?: number;
 }
+
+/** Dañan sin emitir «impacto»: el suyo suena donde golpean. */
+const IMPACTO_AL_DANAR = new Set(['ola-rasante', 'ola-de-la-archimaga', 'tornado', 'tornado-de-tormenta', 'anillo-de-brasas', 'carrera-de-ascuas', 'vendaval']);
 
 export const MAX_VOCES = 24;
 export const elementoDe = (id: string) => hechizoPorId(id)?.elemento ?? 'neutro';
 export const esEgida = (id: string) => id.startsWith('egida-');
+/** Así llama el servidor a los otros magos. */
+export const esOnline = (id: string) => id.startsWith('rival-');
+export const magoJefe = (nombre: string): MagoJefe => nombre.startsWith('Archimaga') ? 'archimaga' : 'archimago';
+
+/** Lo que suena si el propio todavía no está hecho. */
+export function respaldo(clave: Clave): Clave | undefined {
+  const [momento, id, resto] = clave.split(':');
+  if (momento === 'lanzar' || momento === 'tiro') return `base:${elementoDe(id)}`;
+  if (momento === 'impacto' || momento === 'brota') return `impacto:${elementoDe(id)}`;
+  if (momento === 'para') return `bloqueo:${elementoDe(id)}`;
+  if (momento === 'rompe') return 'estructura-rota';
+  if (momento === 'monstruo') return resto.startsWith('aviso-') ? 'peligro' : resto === 'paso' ? undefined : 'estructura-rota';
+  if (momento === 'archimago' || momento === 'archimaga') return 'muerte';
+}
 
 export function interfaz(clave: Clave, intervalo: number): Peticion {
-  return { clave, grupo: clave, canal: 'interfaz', prioridad: 6, nivel: 0.53, intervalo };
+  const p = { clave, grupo: clave, prioridad: 6, intervalo };
+  // La cuenta atrás es del combate: va con los efectos y con el eco del Coliseo.
+  return /^ui:(cuenta-|empieza)/.test(clave) ? { ...p, canal: 'efectos', prioridad: 8, nivel: 0.62 } : { ...p, canal: 'interfaz', nivel: 0.53 };
 }
 
 function efecto(
   clave: Clave, prioridad: number, nivel: number, intervalo: number, pos?: Vec3, grupo: string = clave,
 ): Peticion {
   return { clave, grupo, canal: 'efectos', prioridad, nivel, intervalo, pos };
+}
+
+/** El impacto propio de un hechizo, donde cae. Suena también si acierta: el aviso de acierto va aparte. */
+export function impactoPropio(hechizo: string, pos: Vec3): Peticion {
+  return { ...efecto(`impacto:${hechizo}`, 4, 0.62, 0.05, pos), alcance: 14 };
 }
 
 export function peticiones(estado: EstadoMundo, eventos: Evento[]): Peticion[] {
@@ -82,11 +109,14 @@ export function peticiones(estado: EstadoMundo, eventos: Evento[]): Peticion[] {
   for (const evento of eventos) {
     switch (evento.tipo) {
       case 'lanzar': {
+        if (evento.lanzador.startsWith('golem-')) {
+          pedir(efecto(`tiro:${evento.hechizo}`, 3, 0.55, 0.08, evento.pos, `tiro:${evento.lanzador}`));
+          break;
+        }
         const propio = evento.lanzador === jugador.id;
         const basico = elementoDe(evento.hechizo) === 'neutro';
         if (!propio && rivales.has(evento.lanzador)) {
-          const familia = esEgida(evento.hechizo) ? 'egida' : elementoDe(evento.hechizo);
-          pedir({ ...efecto(`lanzar:${evento.hechizo}`, 3, 0.39, 0.09, evento.pos, `rival:lanzar:${familia}`), rival: true });
+          pedir({ ...efecto(`lanzar:${evento.hechizo}`, 3, 0.39, 0.09, evento.pos, `rival:lanzar:${evento.hechizo}`), rival: true });
           break;
         }
         const prioridad = propio ? (magos.length ? 6 : 5) : 3;
@@ -96,43 +126,53 @@ export function peticiones(estado: EstadoMundo, eventos: Evento[]): Peticion[] {
       }
       case 'dano': {
         const propio = evento.objetivo === jugador.id;
-        const clave: Clave = propio ? 'herida' : `acierto:${evento.elemento}`;
-        pedir({
-          ...efecto(clave, propio ? 10 : 9, propio ? 0.98 : 1, propio ? 0.115 : 0.105,
-            undefined, propio ? 'herida' : 'acierto'),
-          cantidad: evento.cantidad,
-        });
+        // En el Online también se ven los golpes entre rivales: esos no son aciertos tuyos.
+        if (propio || !evento.autor || evento.autor === jugador.id || !rivales.has(evento.autor)) {
+          pedir({
+            ...efecto(propio ? 'herida' : `acierto:${evento.elemento}`, propio ? 10 : 9, propio ? 0.98 : 1, propio ? 0.115 : 0.105,
+              undefined, propio ? 'herida' : 'acierto'),
+            cantidad: evento.cantidad, delante: true,
+          });
+        }
+        if (IMPACTO_AL_DANAR.has(evento.hechizo)) pedir(impactoPropio(evento.hechizo, evento.pos));
         break;
       }
       case 'impacto':
-        if (!golpes.has(evento.hechizo) && !bloqueos.has(evento.hechizo)) {
+        if (tiene('impacto', evento.hechizo)) {
+          if (!bloqueos.has(evento.hechizo)) pedir(impactoPropio(evento.hechizo, evento.pos));
+        } else if (!golpes.has(evento.hechizo) && !bloqueos.has(evento.hechizo)) {
           pedir(efecto(`impacto:${elementoDe(evento.hechizo)}`, 2, 0.56, 0.13, evento.pos, 'impacto'));
         }
         break;
       case 'bloqueado': {
         const egida = esEgida(evento.por);
         if (egida && egidaRival(evento.por, evento.pos)) {
-          pedir({ ...efecto('egida', 3, 0.41, 0.11, evento.pos, 'rival:egida'), rival: true });
+          pedir({ ...efecto(`para:${evento.por}`, 3, 0.41, 0.11, evento.pos, 'rival:egida'), rival: true });
           break;
         }
-        if (!egida || !rotura) pedir(efecto(egida ? 'egida' : `bloqueo:${elementoDe(evento.por)}`,
-          egida ? 7 : 4, egida ? 0.72 : 0.62, 0.11, evento.pos, egida ? 'egida' : 'bloqueo'));
+        const clave = claveDe('para', evento.por) ?? `bloqueo:${elementoDe(evento.por)}` as const;
+        if (!egida || !rotura) pedir(efecto(clave, egida ? 7 : 4, egida ? 0.72 : 0.62, 0.11, evento.pos, egida ? 'egida' : clave));
         break;
       }
       case 'estructuraRota':
-        pedir(efecto('estructura-rota', 5, 0.73, 0.15, evento.pos));
+        pedir(efecto(claveDe('rompe', evento.hechizo) ?? 'estructura-rota', 5, 0.73, 0.15, evento.pos));
         break;
       case 'muerte':
       case 'furia': {
         const monstruo = monstruos.find(m => m.id === evento.objetivo);
-        const jefe = monstruo || magos.some(m => m.id === evento.objetivo && m.jefe);
-        if (jefe) {
-          const clave = monstruo ? claveMonstruo(monstruo.tipo, evento.tipo) : `archimago:${evento.tipo}` as const;
+        const mago = magos.find(m => m.id === evento.objetivo && m.jefe);
+        if (monstruo || mago) {
+          const clave = monstruo ? claveMonstruo(monstruo.tipo, evento.tipo) : `${magoJefe(mago!.nombre)}:${evento.tipo}` as const;
           pedir({ ...efecto(clave, 11, evento.tipo === 'furia' ? 1.12 : 1.2, 0.1, evento.pos,
             `${clave}:${evento.objetivo}`), alcance: 31,
             ritmo: evento.tipo === 'furia' ? (evento.furia === 2 ? 1.07 : 1) : 1 });
         } else if (evento.tipo === 'muerte') {
-          pedir(efecto('muerte', 8, 0.86, 0.23, evento.objetivo === jugador.id ? undefined : evento.pos));
+          const propia = evento.objetivo === jugador.id;
+          pedir(efecto(propia ? 'derribado' : 'muerte', propia ? 9 : 8, 0.86, 0.23, propia ? undefined : evento.pos));
+        }
+        // Las gradas solo saltan con los combatientes, no con los muñecos de Práctica.
+        if (evento.tipo === 'muerte' && (monstruo || rivales.has(evento.objetivo) || (evento.objetivo === jugador.id && rivales.size + monstruos.length))) {
+          pedir({ clave: evento.objetivo === jugador.id ? 'publico:lamento' : 'publico:vitor', grupo: 'gradas', canal: 'ambiente', prioridad: 2, nivel: 0.62, intervalo: 2 });
         }
         break;
       }
@@ -142,9 +182,9 @@ export function peticiones(estado: EstadoMundo, eventos: Evento[]): Peticion[] {
         break;
       case 'escudoRoto': {
         if (rivales.has(evento.objetivo)) {
-          pedir({ ...efecto('egida-rota', 4, 0.45, 0.16, evento.pos, 'rival:egida-rota'), rival: true });
+          pedir({ ...efecto(`rompe:${evento.hechizo}`, 4, 0.45, 0.16, evento.pos, 'rival:egida-rota'), rival: true });
         } else {
-          pedir(efecto('egida-rota', 8, 0.85, 0.16, evento.objetivo === jugador.id ? undefined : evento.pos));
+          pedir(efecto(`rompe:${evento.hechizo}`, 8, 0.85, 0.16, evento.objetivo === jugador.id ? undefined : evento.pos));
         }
         break;
       }
@@ -157,8 +197,12 @@ export function peticiones(estado: EstadoMundo, eventos: Evento[]): Peticion[] {
         break;
       }
       case 'rayo':
+        if (tiene('impacto', evento.hechizo)) {
+          if (!bloqueos.has(evento.hechizo)) pedir(impactoPropio(evento.hechizo, evento.hasta));
+          break;
+        }
         // El lanzamiento ya contiene la descarga. El evento aislado también tiene cobertura.
-        if (!lanzamientos.has(evento.hechizo)) pedir(efecto('rayo', 5, 0.67, 0.12, evento.desde));
+        if (!lanzamientos.has(evento.hechizo)) pedir(efecto(`base:${elementoDe(evento.hechizo)}`, 5, 0.67, 0.12, evento.desde));
         break;
       case 'inventario':
         pedir(interfaz('ui:inventario', 0.09));
@@ -166,12 +210,18 @@ export function peticiones(estado: EstadoMundo, eventos: Evento[]): Peticion[] {
       case 'fallo':
         pedir(evento.motivo === 'recarga' ? efecto('recarga', 1, 0.39, 0.85) : interfaz('ui:error', 0.23));
         break;
+      case 'fin':
+        // El Coliseo pone su propia música; el Online no avisa por otro lado.
+        if (magos.some(m => esOnline(m.id))) pedir({ ...interfaz(evento.resultado === 'victoria' ? 'ui:victoria' : 'ui:caida', 1), prioridad: 11 });
+        break;
     }
   }
 
   return [...solicitudes.values()].map(p => {
     if (p.cantidad === undefined) return p;
-    if (p.cantidad <= 3 && p.clave === 'herida') return { ...p, clave: 'pulso', prioridad: 7, nivel: 0.76 };
+    if (p.cantidad <= 3 && p.clave === 'herida') return { ...p, clave: 'pulso', prioridad: 7, nivel: 0.76, delante: false };
+    // Quemaduras y roces: que se sepa, sin tapar el siguiente golpe de verdad.
+    if (p.cantidad <= 3) return { ...p, prioridad: 6, nivel: 0.42, delante: false };
     return { ...p, nivel: p.nivel * Math.min(1.13, 0.77 + p.cantidad / 100) };
   });
 }
@@ -182,41 +232,41 @@ export const aviso = (pos: Vec3, id: number): Peticion => ({
   ...efecto('peligro', 8, 0.9, 0.17, pos, `peligro:${id}`), alcance: 23,
 });
 
-export const carga = (hechizo: string, duracion: number): Peticion => ({
-  ...efecto(hechizo === 'rayo-de-tormenta' ? 'carga-rayo' : 'carga-lanza', 6, 0.6, 0.06),
-  ritmo: (hechizo === 'rayo-de-tormenta' ? 0.48 : 0.69) / duracion,
-});
-
-const zonas: ReadonlyMap<string, Bucle> = new Map([
-  ['anillo-de-brasas', 'llamas'], ['carrera-de-ascuas', 'llamas'], ['semilla-volcanica', 'llamas'],
-  ['corriente-de-retorno', 'agua'], ['ola-rasante', 'agua'], ['surtidor', 'agua'],
-  ['remolino-de-arrastre', 'remolino'], ['deslizamiento-de-marea', 'agua'], ['tornado', 'tornado'],
-]);
-const estructuras: ReadonlyMap<string, Bucle> = new Map([
-  ['cortina-ignea', 'llamas'], ['cupula-de-agua', 'agua'], ['espejo-de-marea', 'agua'],
-  ['pantalla-de-viento', 'viento'],
-]);
-const proyectiles: ReadonlyMap<string, Bucle> = new Map([
-  ['penasco-rodante', 'rodar'], ['bumeran-de-viento', 'girar'], ['fuego-fatuo', 'llamas'],
-]);
+/** La carga de un hechizo, ajustada a lo que tarda. */
+export function carga(hechizo: string, duracion: number): Peticion | undefined {
+  const propia = CONJUROS.get(hechizo)?.carga;
+  return propia && { ...efecto(`carga:${hechizo}`, 6, 0.6, 0), ritmo: propia.largo / duracion };
+}
 
 export interface Ambiente {
   id: string;
-  tipo: Bucle;
+  hechizo?: string;
+  clave: `bucle:${string}`;
   pos?: Vec3;
   nivel: number;
+  ritmo?: number;
 }
+
+const RASTROS = new Set(['deslizamiento-de-marea', 'carrera-de-ascuas']);
 
 export function ambientes(estado: EstadoMundo): Ambiente[] {
   const resultado: Ambiente[] = [];
-  function anadir(
-    prefijo: string, tabla: ReadonlyMap<string, Bucle>, entidad: { id: number; pos: Vec3; hechizo: string },
-  ): void {
-    const tipo = tabla.get(entidad.hechizo);
-    if (tipo) resultado.push({ id: `${prefijo}:${entidad.id}`, tipo, pos: entidad.pos, nivel: 0.19 });
+  function anadir(id: string, { hechizo, pos, radio = 0.4 }: { pos: Vec3; hechizo: string; radio?: number }): void {
+    if (!tiene('bucle', hechizo)) return;
+    // El peñasco crece al rodar: más grave, más lento y más fuerte.
+    const crece = hechizo === 'penasco-rodante' ? Math.min(1, Math.max(0, (radio - 0.4) / 0.6)) : undefined;
+    resultado.push({ id, hechizo, clave: `bucle:${hechizo}`, pos, nivel: crece === undefined ? 0.6 : 0.5 + 0.3 * crece,
+      ritmo: crece === undefined ? undefined : 1.18 - 0.38 * crece });
   }
-  for (const z of estado.zonas) if (z.fase === 'activa') anadir('zona', zonas, z);
-  for (const e of estado.estructuras) anadir('estructura', estructuras, e);
-  for (const p of estado.proyectiles) anadir('proyectil', proyectiles, p);
+  // Una carrera o un deslizamiento dejan muchos trozos de rastro: suena uno por mago, el último.
+  const rastros = new Map<string, EstadoZona>();
+  for (const z of estado.zonas) {
+    if (z.fase !== 'activa') continue;
+    if (RASTROS.has(z.hechizo)) rastros.set(`rastro:${z.dueno}:${z.hechizo}`, z);
+    else anadir(`zona:${z.id}`, z);
+  }
+  for (const [id, z] of rastros) anadir(id, z);
+  for (const e of estado.estructuras) anadir(`estructura:${e.id}`, e);
+  for (const p of estado.proyectiles) anadir(`proyectil:${p.id}`, p);
   return resultado;
 }
