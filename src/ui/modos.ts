@@ -1,4 +1,4 @@
-// La elección de dificultad al empezar el Coliseo (COLISEO.md §12).
+// La elección de dificultad al empezar el Coliseo.
 import { MODOS, type ModoColiseo } from '../datos/coliseo';
 import { h, marcado } from './dom';
 import { flechas } from './flechas';

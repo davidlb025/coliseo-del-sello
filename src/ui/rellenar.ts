@@ -1,4 +1,4 @@
-/** «Rellenar huecos»: las reglas están en docs/plan/RELLENAR.md. */
+/** «Rellenar huecos»: completa el equipo sin cambiar lo que ya se ha elegido. */
 import type { Categoria, Equipo, Estadistica, Hechizo, HechizoId, Inventario } from '../contratos';
 import { calcularStats } from '../stats';
 import { ESTADISTICAS } from './textos';

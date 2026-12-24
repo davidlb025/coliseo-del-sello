@@ -1,4 +1,4 @@
-// El recorrido del Coliseo: preparación → cartel → combate → lo que toque (COLISEO.md §2).
+// El recorrido del Coliseo: preparación → cartel → combate → lo que toque.
 import type { Combate } from '../contratos';
 import { MODOS, combateDe, curaDe } from '../datos/coliseo';
 import { REGLAS } from '../datos/hechizos';

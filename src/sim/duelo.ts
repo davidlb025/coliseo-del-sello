@@ -1,4 +1,4 @@
-// Una ronda de Jugar online: de 2 a 4 magos, todos contra todos (docs/plan/ONLINE.md §1 y §4).
+// Una ronda de Jugar online: de 2 a 4 magos, todos contra todos.
 import type {
   Duelo, Entrada, Equipo, EstadoMago, EstadoMundo, Evento, Lado, MagoPrivado, Plazas,
 } from '../contratos';

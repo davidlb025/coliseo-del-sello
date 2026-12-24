@@ -1,4 +1,4 @@
-// Medidas del coliseo (docs/plan/CONTRATOS.md, «Arena»). Metros; origen en el centro del suelo.
+// Medidas del coliseo. Metros; origen en el centro del suelo.
 export type Plazas = 2 | 3 | 4;
 
 /** Cara de una puerta a ras de suelo; `yaw` mira hacia la arena. Cierra el paso como un tramo de muro. */

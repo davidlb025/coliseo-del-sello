@@ -1,5 +1,5 @@
 import type { Arena, Plazas } from './datos/arena';
-// Contrato compartido. Copia literal de docs/plan/CONTRATOS.md: los cambios los decide el Jefe.
+// Contrato compartido: los tipos que usan la simulación, el dibujo, la interfaz y el servidor.
 export interface Vec3 { x: number; y: number; z: number }
 export type Elemento = 'fuego' | 'agua' | 'aire' | 'tierra';
 /** Los básicos son 'neutro'; prendas y modificadores siguen con `Elemento`. */
@@ -206,7 +206,7 @@ export interface RenderPartida {
 
 export type Enfoque = 'cuerpo' | 'sombrero' | 'ropaje' | 'botas' | 'baculo';
 
-// ── Jugar online (docs/plan/ONLINE.md §4) ──
+// ── Jugar online ──
 
 export type { Arena, Plazas, Puerta } from './datos/arena';
 export type Lado = 0 | 1 | 2 | 3;

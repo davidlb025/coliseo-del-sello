@@ -35,7 +35,7 @@ function multiplicadorConjunto(estadistica: Estadistica, hechizo: Hechizo, equip
   return 1 + (elemento === conjunto ? fila.propio : fila.otros);
 }
 
-/** Lo que cambia cada nivel de una línea de mejora (COLISEO.md §5). */
+/** Lo que cambia cada nivel de una línea de mejora. */
 export const POR_NIVEL: Record<LineaMejora, number> = {
   dano: 0.1, recarga: -0.08, duracion: 0.15, alcance: 0.1,
 };

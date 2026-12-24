@@ -1,4 +1,4 @@
-// Modo Coliseo (docs/plan/COLISEO.md): rondas, niveles de IA y equipos de los enemigos.
+// Modo Coliseo: rondas, niveles de IA y equipos de los enemigos.
 // Todas las cifras de partida viven aquí.
 import type {
   Combate, Dificultad, Elemento, Equipo, FichaEnemigo, HechizoId, Inventario, Mejoras, MonstruoId, PersonajeId,
@@ -40,7 +40,7 @@ export interface Ronda {
   iaJefe?: Nivel;
   /** Su pausa, si no es la de los demás. */
   esperaJefe?: number;
-  /** Multiplica el daño de los enemigos. Nunca baja de una ronda a la siguiente ni de 0,7 (§13 B). */
+  /** Multiplica el daño de los enemigos. Nunca baja de una ronda a la siguiente ni de 0,7. */
   dano: number;
   /** Pausa de los magos entre ataques, en segundos: con ella se ajusta la dificultad. */
   espera: number;
@@ -127,7 +127,7 @@ export function curaDe(ronda: number): number {
   return RONDAS[ronda - 1].cura;
 }
 
-// ───── Dificultad a elegir (COLISEO.md §12) ─────
+// ───── Dificultad a elegir ─────
 
 export type ModoColiseo = 'facil' | 'medio' | 'dificil' | 'hardcore';
 

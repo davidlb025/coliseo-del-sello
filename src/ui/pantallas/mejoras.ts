@@ -1,4 +1,4 @@
-// Mejoras con Sellos (COLISEO.md §5): lista de lo desbloqueado y ficha con sus líneas.
+// Mejoras con Sellos: lista de lo desbloqueado y ficha con sus líneas.
 import type { Elemento, Equipo, Hechizo, LineaMejora } from '../../contratos';
 import { hechizoPorId } from '../../datos/hechizos';
 import {

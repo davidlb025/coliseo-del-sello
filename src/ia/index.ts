@@ -1,4 +1,4 @@
-// La IA de los magos (docs/plan/COLISEO.md §6). Solo produce una `Entrada`, como un jugador: no toca el
+// La IA de los magos. Solo produce una `Entrada`, como un jugador: no toca el
 // estado ni ve entradas ajenas, y lo que hacen los demás le llega con `reaccion` segundos de retraso.
 import type {
   Dificultad, Entrada, EstadoMago, EstadoMundo, EstadoProyectil, EstadoZona, HechizoId, Vec3,

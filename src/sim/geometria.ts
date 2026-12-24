@@ -1,4 +1,4 @@
-// Vectores e intersecciones. Ejes y convenciones de docs/plan/CONTRATOS.md.
+// Vectores e intersecciones.
 import type { EstadoEstructura, Vec3 } from '../contratos';
 import { ARENA, type Arena } from '../datos/arena';
 

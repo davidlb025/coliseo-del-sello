@@ -1,4 +1,4 @@
-// Menú inicial: tres puertas del coliseo (COLISEO.md §1).
+// Menú inicial: tres puertas del coliseo.
 import { MODOS } from '../datos/coliseo';
 import { FASES, RONDAS_TOTALES, type Partida } from '../progreso';
 import { h, marcado } from './dom';

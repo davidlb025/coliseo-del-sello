@@ -1,4 +1,4 @@
-# Alojamiento en Render, plan gratuito (docs/plan/ONLINE.md §8). El servidor entra en modo público porque
+# Alojamiento en Render, plan gratuito. El servidor entra en modo público porque
 # Render le da `PORT`.
 services:
   - type: web

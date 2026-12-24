@@ -1,5 +1,5 @@
-// Catálogo de los 44 hechizos, los 3 básicos y reglas comunes. Fuente: referencias/hechizos-coliseo.md y
-// docs/plan/DECISIONES.md. Todas las cifras de equilibrio viven aquí.
+// Catálogo de los 44 hechizos, los 3 básicos y reglas comunes.
+// Todas las cifras de equilibrio viven aquí.
 import type { Categoria, ElementoHechizo, Hechizo, HechizoId, StatsHechizo } from '../contratos';
 import { ATAQUES_MONSTRUO } from '../sim/monstruos/fichas';
 

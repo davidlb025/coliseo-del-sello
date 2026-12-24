@@ -1,5 +1,5 @@
 // En Hardcore, la pestaña que juega retiene un bloqueo (Web Locks); el navegador lo suelta solo al
-// cerrarla. Así otra pestaña distingue una partida abierta de una abandonada (COLISEO.md §13 A).
+// cerrarla. Así otra pestaña distingue una partida abierta de una abandonada.
 const NOMBRE = 'coliseo-del-sello.hardcore';
 
 /** El último bloqueo propio que se ha soltado: tarda un instante en liberarse de verdad. */

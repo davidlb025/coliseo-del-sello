@@ -1,4 +1,4 @@
-// Partida del modo Coliseo (docs/plan/COLISEO.md §2, §4 y §5). Sin DOM: la interfaz llama y guarda.
+// Partida del modo Coliseo. Sin DOM: la interfaz llama y guarda.
 import type {
   Equipo, HechizoId, LineaMejora, Mejoras, PersonajeId,
 } from '../contratos';
