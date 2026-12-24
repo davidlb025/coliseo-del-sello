@@ -1,4 +1,5 @@
-// Lo que el HUD añade en el Coliseo: ronda y enemigos que quedan, barra de jefe y flechas.
+// Lo que el HUD añade con rivales: ronda y enemigos que quedan, barra de jefe, rondas del duelo y flechas.
+// La vida de un mago rival no va aquí: la lleva su placa sobre la cabeza (hud.ts).
 import type { EstadoMundo, Evento, RenderPartida, Vec3 } from '../contratos';
 import { h, ocultar } from './dom';
 import { crearPlaca, marcaRival, type Placa } from './placa';
@@ -21,7 +22,7 @@ export interface Enemigo {
   id: string;
   nombre: string;
   pos: Vec3;
-  /** Altura del cuerpo, para colgar la barra y apuntar la flecha. */
+  /** Altura del cuerpo, para colgar la placa y apuntar la flecha. */
   alto: number;
   pv: number;
   pvMax: number;
@@ -67,19 +68,22 @@ function enemigos(estado: EstadoMundo): Enemigo[] {
 /** Los enemigos en pie: magos y monstruos. */
 export const enemigosVivos = (estado: EstadoMundo): Enemigo[] => enemigos(estado).filter((e) => e.pv > 0);
 
-/** Más rivales que estos no caben arriba. */
-const CABEN = 3;
+/** Lo que va fijo arriba: solo los jefes en pie. */
+export const deArriba = (estado: EstadoMundo): Enemigo[] => enemigosVivos(estado).filter((e) => e.jefe);
 
-/**
- * Lo que va fijo arriba: los jefes; si no los hay, los magos rivales (de uno a tres). En un duelo se quedan
- * también los caídos, con sus rondas; en el Coliseo, solo los que siguen en pie.
- */
-export function deArriba(estado: EstadoMundo, enDuelo: boolean): Enemigo[] {
-  const todos = enemigos(estado);
-  const jefes = todos.filter((e) => e.jefe && e.pv > 0);
-  if (jefes.length) return jefes;
-  const magos = todos.filter((e) => !e.jefe && (enDuelo || e.pv > 0));
-  return magos.length <= CABEN ? magos : [];
+export interface Puesto { id: string; nombre: string; marca?: number; ganadas: number; caido: boolean }
+
+/** El marcador de un duelo: tú primero y los rivales por su marca. Sin vida: esa va sobre cada cabeza. */
+export function marcadorDe(estado: EstadoMundo, datos: Rondas): Puesto[] {
+  const rivales = enemigos(estado).filter((e) => !e.jefe).map((e) => ({
+    id: e.id, nombre: e.nombre, marca: e.marca, caido: e.pv <= 0,
+    // Al que se mira lo trae el mundo como `jugador`: sus rondas van por el id que tenía de rival.
+    ganadas: datos.suyas[mirada && e.id === estado.jugador.id ? mirada.visto.id : e.id] ?? 0,
+  }));
+  return [
+    { id: 'yo', nombre: 'Tú', ganadas: datos.mias, caido: mirandoAOtro() || estado.jugador.pv <= 0 },
+    ...rivales.sort((a, b) => a.marca! - b.marca!),
+  ];
 }
 
 const comun = (m: EstadoMundo['magos'][number] | EstadoMundo['monstruos'][number]) => ({
@@ -107,9 +111,8 @@ export const senalaGolpe = (e: Evento, jugador: string): e is Evento & { tipo: '
 /** Segundos que dura el arco hacia quien te ha golpeado. */
 const ARCO = 1.2;
 
-/** Una fija de arriba: la de un jefe, o la del rival cuando es el único mago que queda. */
-/** `rondas` son las suyas y `mias` las propias (solo con un rival): van en la línea del nombre. */
-interface Fija { placa: Placa; furia: HTMLElement; rondas: HTMLElement; mias: HTMLElement }
+/** La barra de arriba de un jefe. */
+interface Fija { placa: Placa; furia: HTMLElement }
 
 export class HudEnemigos {
   readonly raiz: HTMLElement;
@@ -117,7 +120,7 @@ export class HudEnemigos {
   private quedan = h('b', {});
   private jefes = h('div', { class: 'jefes' });
   private barras = new Map<string, Fija>();
-  private mias = h('p', { class: 'rondas mias', hidden: true });
+  private marcador = h('ul', { class: 'marcador-rondas', 'aria-label': 'Rondas ganadas', hidden: true });
   /** `carro` ocupa la pantalla y es lo que se mueve: así basta un `transform`, sin rehacer la maqueta. */
   private flechas = new Map<string, { carro: HTMLElement; punta: HTMLElement; sitio: string; giro: string }>();
   private arcos = new Map<string, { nodo: HTMLElement; queda: number }>();
@@ -126,10 +129,9 @@ export class HudEnemigos {
 
   constructor(private proyectar: RenderPartida['proyectar']) {
     this.fase.append(h('span', {}, rotulo), this.quedan);
-    this.jefes.append(this.mias);
     olvidarMarcas();
     mirarComo(null);
-    this.raiz = h('div', { class: 'hud-enemigos' }, this.fase, this.jefes);
+    this.raiz = h('div', { class: 'hud-enemigos' }, this.fase, this.jefes, this.marcador);
   }
 
   actualizar(estado: EstadoMundo, eventos: Evento[] = [], dt = 0): void {
@@ -142,7 +144,8 @@ export class HudEnemigos {
     const vivos = enemigosVivos(estado);
     const texto = vivos.length === 1 ? 'Queda 1 enemigo' : `Quedan ${vivos.length} enemigos`;
     if (this.quedan.textContent !== texto) this.quedan.textContent = texto;
-    this.pintarFijas(deArriba(estado, Boolean(rondas)));
+    this.pintarFijas(deArriba(estado));
+    this.pintarMarcador(estado);
     this.pintarFlechas(vivos, estado);
   }
 
@@ -173,68 +176,41 @@ export class HudEnemigos {
     }
   }
 
-  /** Los estados se leen sobre la cabeza; arriba solo salen de quien no está a la vista. */
-  aLaVista(ids: ReadonlySet<string>): void {
-    for (const [, { placa }] of this.barras) {
-      const id = placa.raiz.dataset.rival;
-      if (id) placa.raiz.classList.toggle('en-vista', ids.has(id));
-    }
-  }
-
-  private pintarFijas(arriba: Enemigo[]): void {
-    // Con dos o tres rivales, compactas y en fila.
-    const fila = arriba.length > 1 && !arriba[0].jefe;
-    this.jefes.classList.toggle('en-fila', fila);
-    const clave = (e: Enemigo) => `${fila ? 'fila' : 'sola'}:${e.id}:${e.nombre}`;
+  private pintarFijas(jefes: Enemigo[]): void {
+    const clave = (e: Enemigo) => `${e.id}:${e.nombre}`;
     for (const [id, barra] of this.barras) {
-      if (arriba.some((e) => clave(e) === id)) continue;
+      if (jefes.some((e) => clave(e) === id)) continue;
       barra.placa.raiz.remove();
       this.barras.delete(id);
     }
-    for (const e of arriba) {
+    for (const e of jefes) {
       let barra = this.barras.get(clave(e));
       if (!barra) {
-        const placa = crearPlaca({
-          nombre: e.nombre, conMaxima: !fila, marcaRival: e.marca,
-          // Las dos rayas del jefe: al bajar de cada una pasa a la furia siguiente.
-          ...(e.jefe ? { clase: 'jefe', atributos: { 'data-jefe': e.id }, rayas: [66, 33] }
-            : { clase: `jefe rival${fila ? ' compacta' : ''}`, atributos: { 'data-rival': e.id } }),
-        });
-        barra = { placa, furia: h('small', {}), rondas: h('span', { class: 'rondas', hidden: true }), mias: h('span', { class: 'rondas', hidden: true }) };
-        const rotulo = placa.raiz.querySelector('em');
-        rotulo?.prepend(barra.mias);
-        rotulo?.append(' ', barra.furia, barra.rondas);
-        this.mias.before(placa.raiz);
+        // Las dos rayas del jefe: al bajar de cada una pasa a la furia siguiente.
+        const placa = crearPlaca({ nombre: e.nombre, conMaxima: true, clase: 'jefe', atributos: { 'data-jefe': e.id }, rayas: [66, 33] });
+        barra = { placa, furia: h('small', {}) };
+        placa.raiz.querySelector('em')?.append(' ', barra.furia);
+        this.jefes.append(placa.raiz);
         this.barras.set(clave(e), barra);
       }
       barra.placa.pintar(e);
       const furia = e.furia ? `Furia ${e.furia}` : '';
       if (barra.furia.textContent !== furia) barra.furia.textContent = furia;
-      this.pintarRondas(barra, e.jefe ? null : rondas, e.id, fila);
     }
-    this.pintarMias(fila ? rondas : null);
   }
 
-  /** En fila, las rondas propias van una vez, debajo. */
-  private pintarMias(datos: Rondas | null): void {
-    ocultar(this.mias, !datos);
-    if (datos) this.ponerFichas(this.mias, `${datos.mias}`, () => [h('span', {}, 'Tú ', h('b', {}, fichas(datos.mias, datos.paraGanar)))]);
-  }
-
-  private ponerFichas(en: HTMLElement, firma: string, hijos: () => HTMLElement[]): void {
-    if (en.dataset.firma === firma) return;
-    en.dataset.firma = firma;
-    en.replaceChildren(...hijos());
-  }
-
-  private pintarRondas({ rondas: suyas, mias }: Fija, datos: Rondas | null, rival: string, fila: boolean): void {
-    ocultar(suyas, !datos);
-    ocultar(mias, !datos || fila);
-    if (!datos) return;
-    const n = datos.suyas[rival] ?? 0;
-    this.ponerFichas(suyas, `${n}-${datos.paraGanar}`, () => [h('b', {}, fichas(n, datos.paraGanar))]);
-    // Con un solo rival, frente a frente: las tuyas a la izquierda de su nombre, con rótulo.
-    if (!fila) this.ponerFichas(mias, `${datos.mias}-${datos.paraGanar}`, () => [h('span', {}, 'Tú ', h('b', {}, fichas(datos.mias, datos.paraGanar)))]);
+  private pintarMarcador(estado: EstadoMundo): void {
+    ocultar(this.marcador, !rondas);
+    if (!rondas) return;
+    const puestos = marcadorDe(estado, rondas);
+    const de = rondas.paraGanar;
+    const firma = `${de}|${puestos.map((p) => `${p.id},${p.nombre},${p.marca},${p.ganadas},${p.caido}`).join(';')}`;
+    if (this.marcador.dataset.firma === firma) return;
+    this.marcador.dataset.firma = firma;
+    this.marcador.replaceChildren(...puestos.map((p) => h('li', { class: p.caido ? 'apagado' : '', 'data-de': p.id },
+      p.marca === undefined ? null : marcaRival(p.marca),
+      h('span', {}, p.nombre),
+      h('b', { 'aria-label': `${p.ganadas} de ${de}` }, fichas(p.ganadas, de)))));
   }
 
   /** Una flecha en el borde hacia cada enemigo que no se ve. */

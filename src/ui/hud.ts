@@ -247,7 +247,6 @@ export class Hud {
     this.pintarHechizos(estado);
     this.pintarMunecos(estado, ojo, dt);
     this.enemigos.actualizar(estado, eventos, dt);
-    this.enemigos.aLaVista(this.placasVistas);
     this.pintarCifras(dt, ojo, estado);
 
     if (this.bienvenidaResta > 0 && (this.bienvenidaResta -= dt) <= 0) this.bienvenida.hidden = true;
@@ -476,7 +475,7 @@ export class Hud {
   /** Pinta una placa y la apunta en el reparto si se ve. */
   private situar(
     flotante: Flotante, id: string, datos: DatosPlaca, cabeza: Vec3, visible: boolean,
-    estado: EstadoMundo, ojo: Vec3, anclas: Ancla[],
+    estado: EstadoMundo, ojo: Vec3, anclas: Ancla[], aLaVista = cabeza,
   ): void {
     const p = this.proyectar(cabeza);
     const seVe = visible && p.visible;
@@ -490,7 +489,7 @@ export class Hud {
       flotante.alto = flotante.raiz.offsetHeight;
     }
     // Tras la piedra se funde y deja su sitio a las demás.
-    const oculta = tapado(ojo, cabeza, estado.estructuras, this.arena);
+    const oculta = tapado(ojo, aLaVista, estado.estructuras, this.arena);
     flotante.raiz.classList.toggle('tapada', oculta);
     flotante.tallo.classList.toggle('tapada', oculta);
     if (oculta) return;
@@ -498,9 +497,9 @@ export class Hud {
     anclas.push({ id, x: p.x, y: p.y, distancia, ancho: flotante.ancho, alto: flotante.alto, zoom: factorCombate() });
   }
 
-  /** Placa sobre cada mago enemigo; los jefes llevan la suya arriba. */
+  /** Placa sobre cada mago rival, también al que se mira tras caer; los jefes llevan la suya arriba. */
   private pintarEnemigos(estado: EstadoMundo, ojo: Vec3, anclas: Ancla[]): void {
-    const vivos = enemigosVivos(estado).filter((e) => !e.jefe && e.id !== estado.jugador.id);
+    const vivos = enemigosVivos(estado).filter((e) => !e.jefe);
     for (const [id, barra] of this.barras) {
       if (!barra.raiz.dataset.enemigo || vivos.some((e) => e.id === id)) continue;
       barra.raiz.remove();
@@ -512,12 +511,10 @@ export class Hud {
         nombre: e.nombre, clase: 'barra muneco enemigo', atributos: { 'data-enemigo': e.id }, marcaRival: e.marca,
       }));
       const cabeza = { x: e.pos.x, y: e.pos.y + e.alto + 0.45, z: e.pos.z };
-      this.situar(barra, e.id, e, cabeza, true, estado, ojo, anclas);
+      // Lo que manda es la cabeza, no la placa: asomando sola por encima de un muro delataría al escondido.
+      this.situar(barra, e.id, e, cabeza, true, estado, ojo, anclas, { ...cabeza, y: e.pos.y + e.alto * 0.9 });
     }
   }
-
-  /** Enemigos cuya placa se ve ahora mismo sobre su cabeza. */
-  private placasVistas = new Set<string>();
 
   private pintarMunecos(estado: EstadoMundo, ojo: Vec3, dt: number): void {
     const anclas: Ancla[] = [];
@@ -534,7 +531,6 @@ export class Hud {
       this.situar(barra, m.id, m, cabeza, visible, estado, ojo, anclas);
     }
 
-    this.placasVistas = new Set(anclas.filter((a) => a.x >= 0 && a.x <= pantalla.ancho && a.y >= 0 && a.y <= pantalla.alto).map((a) => a.id));
     this.colocadas = colocarBarras(anclas, this.golpeado, this.colocadas);
     const alturas = new Map<string, number>();
     for (const c of this.colocadas) {

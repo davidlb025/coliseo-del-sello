@@ -17,6 +17,8 @@
 .placa { display: flex; flex-direction: column; align-items: center; gap: 3px; text-shadow: none; }
 .barra.muneco.placa { width: 150px; height: auto; overflow: visible; background: none; border: 0; border-radius: 0; }
 .barra.muneco.placa.de-practica { width: 118px; }
+/* El nombre de un rival no se corta: la placa crece con él y el reparto la mide. */
+.barra.muneco.placa.enemigo { width: max-content; min-width: 150px; }
 .placa-cuerpo { position: relative; align-self: stretch; display: flex; flex-direction: column; gap: 2px; padding: 3px 5px 5px; background: var(--panel); border: 2px solid var(--piedra); border-radius: 9px 9px 5px 5px; box-shadow: 0 0 0 2px var(--tinta), inset 0 2px 0 rgb(255 244 223 / .14), 0 3px 8px rgb(0 0 0 / .45); }
 .placa em { display: flex; align-items: center; justify-content: center; gap: 5px; white-space: nowrap; font: 800 15px/17px var(--titulo); font-style: normal; color: var(--crema); }
 .placa em small { font: 800 12px/1 var(--letra); color: var(--fuego); }
@@ -107,7 +109,7 @@
 .caido { position: absolute; left: 50%; top: 34%; transform: translateX(-50%); white-space: nowrap; padding: .5rem 1.6rem; border-radius: 10px; font: 800 1.8rem/1.2 var(--titulo); }
 .bienvenida { position: absolute; left: 50%; top: 18px; transform: translateX(-50%); white-space: nowrap; border-radius: 10px; padding: .45rem 1rem; }
 
-/* Jefes, marcador y flechas. */
+/* Jefes, marcadores y flechas. */
 .hud-enemigos { position: absolute; inset: 0; }
 .marcador-fase { position: absolute; right: 20px; top: 16px; display: flex; flex-direction: column; align-items: flex-end; background: var(--panel); border: 2px solid var(--piedra); border-radius: 8px; box-shadow: 0 0 0 2px var(--tinta); padding: .35rem .9rem; font: 800 1.1rem/1.2 var(--titulo); text-shadow: none; }
 .marcador-fase b { color: var(--peor); }
@@ -117,31 +119,18 @@
 .jefe em { font-size: 24px; line-height: 28px; }
 .jefe .surco { height: 24px; }
 .placa.jefe .surco .cuanto { font-size: 17px; line-height: 24px; }
-/* Hermana de la del jefe, más discreta: más estrecha y baja. */
-.jefe.rival { align-self: center; width: 70%; min-width: 260px; }
-.jefe.rival .placa-cuerpo { gap: 2px; padding: 3px 6px 5px; border-width: 2px; }
-.jefe.rival em { font-size: 19px; line-height: 22px; }
-.jefe.rival .surco { height: 18px; }
-.placa.jefe.rival .surco .cuanto { font-size: 15px; line-height: 18px; }
-/* Dos o tres rivales: en fila, cada uno con lo justo. */
-.jefes.en-fila { width: max-content; display: grid; grid-auto-flow: column; grid-auto-columns: auto; justify-content: center; align-items: start; }
-/* Arriba alineadas: la égida y los estados cuelgan debajo sin mover su placa respecto a las demás. */
-.jefes.en-fila .rondas.mias { margin-top: 10px; }
-.jefes.en-fila .jefe.rival { align-self: start; width: 190px; min-width: 0; }
-.rondas.mias { margin: 0; padding: 4px 8px; font: 800 17px/1.2 var(--titulo); color: var(--crema); white-space: nowrap; background: var(--panel); border: 2px solid var(--piedra); border-radius: 7px; box-shadow: 0 0 0 2px var(--tinta); }
-.jefe.rival.compacta em { font-size: 18px; line-height: 21px; overflow: hidden; }
-.jefes.en-fila .surco { height: 20px; }
-.jefes.en-fila .surco .cuanto { line-height: 20px; }
 .jefe .estado-rival { height: 28px; }
 .jefe .estado-rival svg { width: 21px; height: 21px; }
 .jefe .estado-rival b { font-size: 16px; }
 .jefe.sin-vida { opacity: .65; }
-.jefe.rival.en-vista .estados-rival { display: none; }
 .jefe.sin-vida .surco .rastro { opacity: 0; }
-.rondas[hidden] { display: none; }
-/* En la línea del nombre, sin caja aparte: el marcador no baja la interfaz. */
-.jefe em .rondas { display: inline-flex; align-items: center; margin: 0 4px; font-size: .85em; white-space: nowrap; }
-.rondas b { color: var(--laton); letter-spacing: 2px; font-size: 1.2em; }
+/* Las rondas de un duelo: pequeño, sin barra ni marco de jefe. */
+.marcador-rondas { position: absolute; left: 50%; top: 12px; transform: translateX(-50%); display: flex; gap: 14px; margin: 0; padding: 3px 14px; list-style: none; white-space: nowrap; font: 800 16px/22px var(--titulo); color: var(--crema); background: var(--panel); border: 2px solid var(--piedra); border-radius: 8px; box-shadow: 0 0 0 2px var(--tinta); }
+.marcador-rondas[hidden] { display: none; }
+.marcador-rondas li { display: flex; align-items: center; gap: 6px; }
+.marcador-rondas li + li { border-left: 2px solid var(--piedra); padding-left: 14px; }
+.marcador-rondas b { color: var(--laton); letter-spacing: 2px; }
+.marcador-rondas .apagado > * { opacity: .4; }
 .flecha-carro { position: absolute; inset: 0; pointer-events: none; will-change: transform; }
 .flecha { position: absolute; left: 50%; top: 50%; transform: translate(-50%, -50%); display: flex; flex-direction: column; align-items: center; gap: 2px; font: 800 14px/1.1 var(--letra); white-space: nowrap; text-shadow: 0 0 3px #000, 0 1px 3px #000; }
 .flecha b { position: relative; display: grid; place-items: center; width: 32px; height: 32px; }
@@ -160,7 +149,7 @@
 
 /* Tamaño de la interfaz en combate (Ajustes): cada bloque crece hacia su esquina. */
 .hud > :is(.vida, .accion, .bienvenida, .aviso, .preparacion, .caido, .escudo-puesto),
-.hud-enemigos > :is(.marcador-fase, .jefes), .hud-arcos > .arco-golpe, .muestra-combate {
+.hud-enemigos > :is(.marcador-fase, .jefes, .marcador-rondas), .hud-arcos > .arco-golpe, .muestra-combate {
   --z: calc(var(--escala, 1) * var(--combate, .8)); zoom: var(--z);
 }
 /* La muestra de Ajustes ya está dentro de un bloque ampliado. */
@@ -172,7 +161,7 @@
 .reserva .sello-numero { font-size: max(18px, 14px / var(--z, 1)); }
 .estados, .bienvenida, .preparacion span { font-size: max(14px, 11px / var(--z, 1)); }
 .hud .jefe em small, .hud .jefe .surco .cuanto { font-size: max(15px, 11px / var(--z, 1)); }
-.hud .jefe.compacta em { font-size: max(15px, 11px / var(--z, 1)); }
+.marcador-rondas { font-size: max(16px, 11px / var(--z, 1)); }
 /* Por debajo de cierto tamaño los nombres no caben: quedan los sellos y las teclas. */
 .hud-compacto .ranura .nombre { display: none; }
 .muestra-combate { display: flex; flex-direction: column; align-items: center; gap: .6rem; margin: 0 auto; }
